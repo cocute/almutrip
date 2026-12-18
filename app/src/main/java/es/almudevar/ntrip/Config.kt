@@ -6,6 +6,27 @@ import android.content.Context
 object GgaSource { const val RECEIVER = 0; const val PHONE = 1; const val MANUAL = 2; const val NONE = 3 }
 
 /** Cómo se entregan las correcciones al receptor. */
+/** Tipo de servidor de correcciones. */
+object Protocol { const val NTRIP1 = 0; const val NTRIP2 = 1; const val TCP = 2 }
+
+/** Formato RTCM esperado (solo informativo: los datos se pasan tal cual al receptor). */
+object RtcmFormat {
+    const val AUTO = 0; const val V2 = 1; const val V30 = 2; const val V31 = 3; const val V32 = 4
+    val names = listOf("Automático", "RTCM 2.x", "RTCM 3.0", "RTCM 3.1", "RTCM 3.2 / 3.3 (MSM)")
+
+    /** Intenta deducir el formato del texto de la tabla del caster ("RTCM 3.1", "RTCM3.2"…). */
+    fun fromText(t: String): Int {
+        val u = t.uppercase().replace(" ", "").replace("_", "")
+        return when {
+            u.contains("RTCM2") || u.contains("RTCMV2") -> V2
+            u.contains("RTCM3.0") || u == "RTCM3" -> V30
+            u.contains("RTCM3.1") -> V31
+            u.contains("RTCM3.2") || u.contains("RTCM3.3") || u.contains("MSM") -> V32
+            else -> AUTO
+        }
+    }
+}
+
 object Output { const val USB = 0; const val BLUETOOTH = 1; const val TCP = 2; const val NONE = 3 }
 
 data class Config(
@@ -14,7 +35,9 @@ data class Config(
     val user: String = "",
     val pass: String = "",
     val mount: String = "",
-    val ntripV2: Boolean = false,
+    val protocol: Int = Protocol.NTRIP1,
+    val rtcmFormat: Int = RtcmFormat.AUTO,
+    val profileName: String = "",
     val ggaSource: Int = GgaSource.RECEIVER,
     val ggaInterval: Int = 10,
     val manualLat: Double = 42.0436,
@@ -42,7 +65,9 @@ object Prefs {
             user = p.getString("user", d.user) ?: "",
             pass = p.getString("pass", d.pass) ?: "",
             mount = p.getString("mount", d.mount) ?: "",
-            ntripV2 = p.getBoolean("v2", d.ntripV2),
+            protocol = p.getInt("protocol", if (p.getBoolean("v2", false)) Protocol.NTRIP2 else Protocol.NTRIP1),
+            rtcmFormat = p.getInt("rtcmFormat", d.rtcmFormat),
+            profileName = p.getString("profileName", "") ?: "",
             ggaSource = p.getInt("ggaSource", d.ggaSource),
             ggaInterval = p.getInt("ggaInterval", d.ggaInterval),
             manualLat = p.getString("lat", d.manualLat.toString())?.toDoubleOrNull() ?: d.manualLat,
@@ -66,7 +91,9 @@ object Prefs {
             .putString("user", c.user)
             .putString("pass", c.pass)
             .putString("mount", c.mount)
-            .putBoolean("v2", c.ntripV2)
+            .putInt("protocol", c.protocol)
+            .putInt("rtcmFormat", c.rtcmFormat)
+            .putString("profileName", c.profileName)
             .putInt("ggaSource", c.ggaSource)
             .putInt("ggaInterval", c.ggaInterval)
             .putString("lat", c.manualLat.toString())

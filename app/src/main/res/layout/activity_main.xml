@@ -74,6 +74,13 @@
         <TextView style="@style/Section" android:text="Mensajes RTCM recibidos" />
 
         <TextView
+            android:id="@+id/txtFormat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#E0E0E0"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/txtRtcm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -83,41 +90,83 @@
             android:text="—" />
 
         <!-- ===== CASTER ===== -->
-        <TextView style="@style/Section" android:text="Caster NTRIP" />
+        <TextView style="@style/Section" android:text="Servidor de correcciones" />
 
-        <TextView style="@style/Label" android:text="Servidor (host o IP)" />
+        <TextView
+            android:id="@+id/txtProfile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:text="(sin guardar)" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/btnServers"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Mis servidores" />
+            <Button
+                android:id="@+id/btnSaveServer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Guardar" />
+            <Button
+                android:id="@+id/btnNewServer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Nuevo" />
+        </LinearLayout>
+
+        <TextView style="@style/Label" android:text="Tipo de servidor" />
+        <Spinner android:id="@+id/spVersion" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <TextView style="@style/Label" android:text="Dirección (host o IP)" />
         <EditText android:id="@+id/edHost" style="@style/Field" android:inputType="textUri" android:hint="ej. ergnss-tr.ign.es" />
 
         <TextView style="@style/Label" android:text="Puerto" />
         <EditText android:id="@+id/edPort" style="@style/Field" android:inputType="number" android:hint="2101" />
 
-        <TextView style="@style/Label" android:text="Usuario" />
-        <EditText android:id="@+id/edUser" style="@style/Field" android:inputType="text" />
-
-        <TextView style="@style/Label" android:text="Contraseña" />
-        <EditText android:id="@+id/edPass" style="@style/Field" android:inputType="textPassword" />
-
-        <TextView style="@style/Label" android:text="Punto de montaje" />
         <LinearLayout
+            android:id="@+id/rowNtrip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <EditText
-                android:id="@+id/edMount"
-                android:layout_width="0dp"
+            android:orientation="vertical">
+
+            <TextView style="@style/Label" android:text="Usuario" />
+            <EditText android:id="@+id/edUser" style="@style/Field" android:inputType="text" />
+
+            <TextView style="@style/Label" android:text="Contraseña" />
+            <EditText android:id="@+id/edPass" style="@style/Field" android:inputType="textPassword" />
+
+            <TextView style="@style/Label" android:text="Punto de montaje" />
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:inputType="text" />
-            <Button
-                android:id="@+id/btnMounts"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Lista" />
+                android:orientation="horizontal">
+                <EditText
+                    android:id="@+id/edMount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:inputType="text" />
+                <Button
+                    android:id="@+id/btnMounts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lista" />
+            </LinearLayout>
         </LinearLayout>
 
-        <TextView style="@style/Label" android:text="Versión NTRIP" />
-        <Spinner android:id="@+id/spVersion" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView style="@style/Label" android:text="Formato de correcciones (RTCM)" />
+        <Spinner android:id="@+id/spFormat" android:layout_width="match_parent" android:layout_height="wrap_content" />
 
         <!-- ===== GGA ===== -->
         <TextView style="@style/Section" android:text="Posición enviada al caster (GGA)" />

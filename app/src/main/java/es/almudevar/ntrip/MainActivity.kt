@@ -43,6 +43,10 @@ class MainActivity : Activity() {
     private lateinit var edPass: EditText
     private lateinit var edMount: EditText
     private lateinit var spVersion: Spinner
+    private lateinit var spFormat: Spinner
+    private lateinit var txtProfile: TextView
+    private lateinit var txtFormat: TextView
+    private var currentProfile = ""
     private lateinit var spGga: Spinner
     private lateinit var edGgaInterval: EditText
     private lateinit var edLat: EditText
@@ -80,6 +84,9 @@ class MainActivity : Activity() {
             val r = UsbLink.requestPermission(this)
             toast(r?.let { "Receptor USB: $it" } ?: "No se detecta ningún adaptador USB serie")
         }
+        findViewById<Button>(R.id.btnServers).setOnClickListener { showServerManager() }
+        findViewById<Button>(R.id.btnSaveServer).setOnClickListener { askSaveServer(currentProfile) }
+        findViewById<Button>(R.id.btnNewServer).setOnClickListener { newServer() }
         findViewById<Button>(R.id.btnHere).setOnClickListener { useCurrentPosition() }
         chkShare.setOnCheckedChangeListener { _, _ -> updateVisibility() }
         chkScreen.setOnCheckedChangeListener { _, on -> applyScreen(on) }
@@ -115,6 +122,9 @@ class MainActivity : Activity() {
         edPass = findViewById(R.id.edPass)
         edMount = findViewById(R.id.edMount)
         spVersion = findViewById(R.id.spVersion)
+        spFormat = findViewById(R.id.spFormat)
+        txtProfile = findViewById(R.id.txtProfile)
+        txtFormat = findViewById(R.id.txtFormat)
         spGga = findViewById(R.id.spGga)
         edGgaInterval = findViewById(R.id.edGgaInterval)
         edLat = findViewById(R.id.edLat)
@@ -135,7 +145,8 @@ class MainActivity : Activity() {
         }
 
     private fun setupSpinners() {
-        spVersion.adapter = adapter(listOf("NTRIP 1.0 (la más compatible)", "NTRIP 2.0"))
+        spVersion.adapter = adapter(listOf("NTRIP 1.0 (la más compatible)", "NTRIP 2.0", "TCP directo (solo dirección y puerto)"))
+        spFormat.adapter = adapter(RtcmFormat.names)
         spGga.adapter = adapter(listOf("Del receptor (NMEA)", "GPS del móvil", "Posición fija manual", "No enviar"))
         spOutput.adapter = adapter(listOf("USB (cable OTG)", "Bluetooth (SPP)", "Servidor TCP local", "Ninguno (solo monitorizar)"))
         spBaud.adapter = adapter(bauds.map { it.toString() })
@@ -149,11 +160,13 @@ class MainActivity : Activity() {
         }
         spGga.onItemSelectedListener = listener
         spOutput.onItemSelectedListener = listener
+        spVersion.onItemSelectedListener = listener
     }
 
     private fun updateVisibility() {
         val gga = spGga.selectedItemPosition
         val out = spOutput.selectedItemPosition
+        show(R.id.rowNtrip, spVersion.selectedItemPosition != Protocol.TCP)
         show(R.id.rowManual, gga == GgaSource.MANUAL)
         show(R.id.rowGgaInterval, gga != GgaSource.NONE)
         show(R.id.rowUsb, out == Output.USB)
@@ -179,7 +192,9 @@ class MainActivity : Activity() {
         edUser.setText(c.user)
         edPass.setText(c.pass)
         edMount.setText(c.mount)
-        spVersion.setSelection(if (c.ntripV2) 1 else 0)
+        spVersion.setSelection(c.protocol.coerceIn(0, 2))
+        spFormat.setSelection(c.rtcmFormat.coerceIn(0, RtcmFormat.names.size - 1))
+        setProfileName(c.profileName)
         spGga.setSelection(c.ggaSource.coerceIn(0, 3))
         edGgaInterval.setText(c.ggaInterval.toString())
         edLat.setText(c.manualLat.toString())
@@ -210,7 +225,9 @@ class MainActivity : Activity() {
             user = edUser.text.toString().trim(),
             pass = edPass.text.toString(),
             mount = edMount.text.toString().trim().removePrefix("/"),
-            ntripV2 = spVersion.selectedItemPosition == 1,
+            protocol = spVersion.selectedItemPosition,
+            rtcmFormat = spFormat.selectedItemPosition,
+            profileName = currentProfile,
             ggaSource = spGga.selectedItemPosition,
             ggaInterval = (edGgaInterval.text.toString().toIntOrNull() ?: 10).coerceIn(1, 600),
             manualLat = edLat.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0,
@@ -228,7 +245,7 @@ class MainActivity : Activity() {
         if (validate) {
             when {
                 c.host.isEmpty() -> { toast("Falta el servidor del caster"); return null }
-                c.mount.isEmpty() -> { toast("Falta el punto de montaje (pulsa «Lista»)"); return null }
+                c.protocol != Protocol.TCP && c.mount.isEmpty() -> { toast("Falta el punto de montaje (pulsa «Lista»)"); return null }
                 c.output == Output.BLUETOOTH && c.btAddress.isEmpty() -> { toast("Elige el dispositivo Bluetooth"); return null }
                 c.ggaSource == GgaSource.MANUAL && c.manualLat == 0.0 && c.manualLon == 0.0 -> { toast("Pon la latitud y longitud"); return null }
             }
@@ -253,10 +270,11 @@ class MainActivity : Activity() {
     private fun showMountpoints() {
         val c = readConfig() ?: return
         if (c.host.isEmpty()) { toast("Escribe primero el servidor"); return }
+        if (c.protocol == Protocol.TCP) { toast("Un servidor TCP directo no tiene lista de puntos de montaje"); return }
         toast("Descargando lista de ${c.host}…")
         Thread {
             try {
-                val list = Sourcetable.fetch(c.host, c.port, c.user, c.pass, c.ntripV2)
+                val list = Sourcetable.fetch(c.host, c.port, c.user, c.pass, c.protocol == Protocol.NTRIP2)
                 val here = currentPosition()
                 val sorted = if (here != null) list.sortedBy {
                     if (it.lat == 0.0 && it.lon == 0.0) Double.MAX_VALUE else Rtcm3.distanceKm(here.first, here.second, it.lat, it.lon)
@@ -280,6 +298,8 @@ class MainActivity : Activity() {
             .setTitle("Puntos de montaje (${list.size})")
             .setItems(labels) { _, i ->
                 edMount.setText(list[i].name)
+                val f = RtcmFormat.fromText(list[i].format)
+                if (f != RtcmFormat.AUTO) spFormat.setSelection(f)
                 if (list[i].needsGga && spGga.selectedItemPosition == GgaSource.NONE) {
                     spGga.setSelection(GgaSource.RECEIVER)
                     toast("Este punto (red/VRS) necesita que se envíe la posición GGA")
@@ -346,6 +366,124 @@ class MainActivity : Activity() {
         if (idx >= 0) spBt.setSelection(idx)
     }
 
+    // ------------------------------------------------------------------ gestor de servidores
+    private fun setProfileName(name: String) {
+        currentProfile = name
+        txtProfile.text = if (name.isEmpty()) "(servidor sin guardar)" else "▶ $name"
+    }
+
+    private fun currentAsProfile(name: String): ServerProfile? {
+        val c = readConfig() ?: return null
+        return ServerProfile(name, c.host, c.port, c.user, c.pass, c.mount, c.protocol, c.rtcmFormat)
+    }
+
+    private fun applyProfile(p: ServerProfile) {
+        edHost.setText(p.host)
+        edPort.setText(p.port.toString())
+        edUser.setText(p.user)
+        edPass.setText(p.pass)
+        edMount.setText(p.mount)
+        spVersion.setSelection(p.protocol.coerceIn(0, 2))
+        spFormat.setSelection(p.rtcmFormat.coerceIn(0, RtcmFormat.names.size - 1))
+        setProfileName(p.name)
+        readConfig()?.let { Prefs.save(this, it) }
+        updateVisibility()
+        if (AppState.running) toast("Cargado «${p.name}». Desconecta y vuelve a conectar para usarlo")
+    }
+
+    private fun showServerManager() {
+        val list = ServerStore.load(this)
+        if (list.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Mis servidores")
+                .setMessage("Todavía no hay servidores guardados.\n\nRellena los datos y pulsa «Guardar» para añadirlo a la lista.")
+                .setPositiveButton("Guardar el actual") { _, _ -> askSaveServer("") }
+                .setNegativeButton("Cerrar", null)
+                .show()
+            return
+        }
+        val labels = list.map { (if (it.name == currentProfile) "▶ " else "") + it.name + "\n" + it.summary() }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Mis servidores (${list.size})")
+            .setItems(labels) { _, i -> serverOptions(list[i]) }
+            .setPositiveButton("Guardar el actual") { _, _ -> askSaveServer("") }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun serverOptions(p: ServerProfile) {
+        AlertDialog.Builder(this)
+            .setTitle(p.name)
+            .setItems(arrayOf("Usar este servidor", "Sobrescribir con los datos actuales", "Cambiar nombre", "Duplicar", "Borrar")) { _, which ->
+                when (which) {
+                    0 -> applyProfile(p)
+                    1 -> currentAsProfile(p.name)?.let { ServerStore.upsert(this, it); setProfileName(p.name); toast("«${p.name}» actualizado") }
+                    2 -> askName("Nuevo nombre", p.name) { n ->
+                        ServerStore.delete(this, p.name)
+                        ServerStore.upsert(this, p.copy(name = n))
+                        if (currentProfile == p.name) setProfileName(n)
+                    }
+                    3 -> askName("Nombre de la copia", p.name + " (copia)") { n -> ServerStore.upsert(this, p.copy(name = n)) }
+                    4 -> AlertDialog.Builder(this)
+                        .setMessage("¿Borrar «${p.name}» de la lista?")
+                        .setPositiveButton("Borrar") { _, _ ->
+                            ServerStore.delete(this, p.name)
+                            if (currentProfile == p.name) setProfileName("")
+                        }
+                        .setNegativeButton("Cancelar", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Volver") { _, _ -> showServerManager() }
+            .show()
+    }
+
+    private fun askSaveServer(suggested: String) {
+        val c = readConfig() ?: return
+        if (c.host.isEmpty()) { toast("Escribe primero la dirección del servidor"); return }
+        val def = suggested.ifEmpty { if (c.protocol == Protocol.TCP || c.mount.isEmpty()) c.host else c.mount }
+        askName("Nombre del servidor", def) { n ->
+            val exists = ServerStore.load(this).any { it.name.equals(n, ignoreCase = true) && it.name != currentProfile }
+            val save = {
+                currentAsProfile(n)?.let { ServerStore.upsert(this, it) }
+                setProfileName(n)
+                readConfig()?.let { Prefs.save(this, it) }
+                toast("Guardado «$n»")
+            }
+            if (exists) AlertDialog.Builder(this)
+                .setMessage("Ya hay un servidor llamado «$n». ¿Sustituirlo?")
+                .setPositiveButton("Sustituir") { _, _ -> save() }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            else save()
+        }
+    }
+
+    private fun askName(title: String, initial: String, onOk: (String) -> Unit) {
+        val ed = EditText(this)
+        ed.setSingleLine(true)
+        ed.setText(initial)
+        ed.setSelectAllOnFocus(true)
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(ed)
+            .setPositiveButton("Aceptar") { _, _ ->
+                val n = ed.text.toString().trim()
+                if (n.isEmpty()) toast("El nombre no puede estar vacío") else onOk(n)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun newServer() {
+        edHost.setText(""); edPort.setText("2101"); edUser.setText(""); edPass.setText(""); edMount.setText("")
+        spVersion.setSelection(Protocol.NTRIP1)
+        spFormat.setSelection(RtcmFormat.AUTO)
+        setProfileName("")
+        updateVisibility()
+        edHost.requestFocus()
+    }
+
     // ------------------------------------------------------------------ estado en pantalla
     private fun refreshStatus() {
         val now = System.currentTimeMillis()
@@ -405,6 +543,18 @@ class MainActivity : Activity() {
         }
         txtCaster.text = sb
         txtDevice.text = "Receptor: ${AppState.deviceStatus}"
+
+        // Formato RTCM detectado
+        val det = AppState.detectedFormat()
+        val want = spFormat.selectedItemPosition
+        txtFormat.text = when {
+            !AppState.running -> "Formato esperado: ${RtcmFormat.names[want]}"
+            det == null -> "Formato detectado: esperando datos…"
+            want != RtcmFormat.AUTO && want != det && !(want >= RtcmFormat.V30 && det >= RtcmFormat.V30 && det > want) ->
+                "⚠ Llega ${RtcmFormat.names[det]} pero esperabas ${RtcmFormat.names[want]}"
+            else -> "Formato detectado: ${RtcmFormat.names[det]}"
+        }
+        txtFormat.setTextColor(if (txtFormat.text.startsWith("⚠")) Color.parseColor("#FFB74D") else Color.parseColor("#E0E0E0"))
 
         // RTCM
         val r = AppState.rtcm.entries.sortedBy { it.key }

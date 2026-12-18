@@ -39,6 +39,32 @@ object AppState {
     @Volatile var basePos: DoubleArray? = null
     @Volatile var baseId = -1
 
+    // Para detectar RTCM 2 (bytes "6 de 8": 0x40..0x7F)
+    private val sampled = AtomicLong()
+    private val sixOfEight = AtomicLong()
+
+    fun sampleBytes(b: ByteArray, n: Int) {
+        if (sampled.get() > 20_000) return
+        var c = 0
+        for (i in 0 until n) { val v = b[i].toInt() and 0xFF; if (v in 0x40..0x7F) c++ }
+        sampled.addAndGet(n.toLong()); sixOfEight.addAndGet(c.toLong())
+    }
+
+    /** Formato RTCM que realmente está llegando, o null si aún no se sabe. */
+    fun detectedFormat(): Int? {
+        val types = rtcm.keys.filter { it < 4000 }
+        if (types.isNotEmpty()) {
+            return when {
+                types.any { it in 1071..1137 } -> RtcmFormat.V32
+                types.any { it in 1014..1039 } -> RtcmFormat.V31
+                else -> RtcmFormat.V30
+            }
+        }
+        val n = sampled.get()
+        if (n > 2_000 && rtcm.isEmpty() && sixOfEight.get() > n * 0.9) return RtcmFormat.V2
+        return null
+    }
+
     private val logLines = ArrayDeque<String>()
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
@@ -73,6 +99,7 @@ object AppState {
         bytesIn.set(0); rateBps = 0; connectedSince = 0; lastDataTime = 0
         reconnects.set(0); ggaSent.set(0); lastGgaSentTime = 0
         rtcm.clear(); badFrames = 0
+        sampled.set(0); sixOfEight.set(0)
         basePos = null; baseId = -1
         fix = null; fixTime = 0; receiverGga = null
         deviceStatus = "—"

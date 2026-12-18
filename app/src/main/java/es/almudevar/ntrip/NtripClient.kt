@@ -66,24 +66,31 @@ class NtripClient(
         try {
             val out = s.getOutputStream()
             val ins = s.getInputStream().buffered(8192)
-            val path = "/" + cfg.mount.trim().removePrefix("/")
-            out.write(NtripIo.request(path, cfg.host, cfg.port, cfg.user, cfg.pass, cfg.ntripV2))
-            out.flush()
+            val body: InputStream
+            if (cfg.protocol == Protocol.TCP) {
+                // Servidor TCP directo: solo dirección y puerto, los datos llegan sin cabecera
+                body = ins
+                AppState.log("Conectado por TCP directo a ${cfg.host}:${cfg.port}")
+            } else {
+                val path = "/" + cfg.mount.trim().removePrefix("/")
+                out.write(NtripIo.request(path, cfg.host, cfg.port, cfg.user, cfg.pass, cfg.protocol == Protocol.NTRIP2))
+                out.flush()
 
-            val head = NtripIo.readHead(ins)
-            when {
-                head.isSourcetable -> throw IOException("El punto de montaje '${cfg.mount}' no existe")
-                head.code == 401 -> throw IOException("Usuario o contraseña incorrectos (401)")
-                head.code == 403 -> throw IOException("Acceso denegado (403)")
-                head.code == 404 -> throw IOException("Punto de montaje no encontrado (404)")
-                head.code != 200 -> throw IOException("Respuesta del caster: ${head.statusLine}")
+                val head = NtripIo.readHead(ins)
+                when {
+                    head.isSourcetable -> throw IOException("El punto de montaje '${cfg.mount}' no existe")
+                    head.code == 401 -> throw IOException("Usuario o contraseña incorrectos (401)")
+                    head.code == 403 -> throw IOException("Acceso denegado (403)")
+                    head.code == 404 -> throw IOException("Punto de montaje no encontrado (404)")
+                    head.code != 200 -> throw IOException("Respuesta del caster: ${head.statusLine}")
+                }
+                body = if (head.chunked) ChunkedInputStream(ins) else ins
+                AppState.log("Conectado a ${cfg.host}:${cfg.port}/${cfg.mount} (${head.statusLine})")
             }
-            val body: InputStream = if (head.chunked) ChunkedInputStream(ins) else ins
 
             s.soTimeout = 30_000 // si en 30 s no llega nada, reconectamos
             AppState.connectedSince = System.currentTimeMillis()
-            AppState.casterStatus = "Conectado · ${cfg.mount}"
-            AppState.log("Conectado a ${cfg.host}:${cfg.port}/${cfg.mount} (${head.statusLine})")
+            AppState.casterStatus = if (cfg.protocol == Protocol.TCP) "Conectado · TCP ${cfg.host}:${cfg.port}" else "Conectado · ${cfg.mount}"
 
             if (cfg.ggaSource != GgaSource.NONE) {
                 ggaThread = Thread({ ggaLoop(out) }, "ntrip-gga").also { it.start() }
@@ -96,6 +103,7 @@ class NtripClient(
                 if (n > 0) {
                     AppState.onData(n)
                     parser.feed(buf, n)
+                    AppState.sampleBytes(buf, n)
                     sink(buf, n)
                 }
             }
