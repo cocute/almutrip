@@ -1,0 +1,80 @@
+package es.almudevar.ntrip
+
+import android.location.Location
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+class RtcmStat(@Volatile var count: Int = 0, @Volatile var last: Long = 0L)
+
+/** Estado compartido entre el servicio y la pantalla. */
+object AppState {
+    @Volatile var running = false
+    @Volatile var casterStatus = "Desconectado"
+    @Volatile var deviceStatus = "—"
+
+    val bytesIn = AtomicLong()
+    @Volatile var rateBps = 0L
+    @Volatile var connectedSince = 0L
+    @Volatile var lastDataTime = 0L
+    val reconnects = AtomicInteger()
+    val ggaSent = AtomicInteger()
+    @Volatile var lastGgaSentTime = 0L
+
+    val rtcm = ConcurrentHashMap<Int, RtcmStat>()
+    @Volatile var badFrames = 0
+
+    /** Última GGA del receptor (posición + calidad). */
+    @Volatile var fix: GgaInfo? = null
+    @Volatile var fixTime = 0L
+    /** Última frase GGA válida del receptor, lista para mandar al caster. */
+    @Volatile var receiverGga: String? = null
+
+    @Volatile var phoneLocation: Location? = null
+
+    /** Estación base (de los mensajes 1005/1006): lat, lon, altura. */
+    @Volatile var basePos: DoubleArray? = null
+    @Volatile var baseId = -1
+
+    private val logLines = ArrayDeque<String>()
+    private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+    fun log(msg: String) {
+        synchronized(logLines) {
+            logLines.addFirst("${timeFmt.format(Date())}  $msg")
+            while (logLines.size > 80) logLines.removeLast()
+        }
+    }
+
+    fun logText(): String = synchronized(logLines) { logLines.joinToString("\n") }
+
+    fun onData(n: Int) {
+        bytesIn.addAndGet(n.toLong())
+        lastDataTime = System.currentTimeMillis()
+    }
+
+    fun onRtcm(type: Int, payload: ByteArray) {
+        val st = rtcm.getOrPut(type) { RtcmStat() }
+        st.count++
+        st.last = System.currentTimeMillis()
+        if (type == 1005 || type == 1006) {
+            Rtcm3.decodeStation(payload)?.let { (id, llh) ->
+                if (baseId != id) log("Estación base $id: %.6f, %.6f".format(Locale.US, llh[0], llh[1]))
+                baseId = id
+                basePos = llh
+            }
+        }
+    }
+
+    fun resetSession() {
+        bytesIn.set(0); rateBps = 0; connectedSince = 0; lastDataTime = 0
+        reconnects.set(0); ggaSent.set(0); lastGgaSentTime = 0
+        rtcm.clear(); badFrames = 0
+        basePos = null; baseId = -1
+        fix = null; fixTime = 0; receiverGga = null
+        deviceStatus = "—"
+    }
+}

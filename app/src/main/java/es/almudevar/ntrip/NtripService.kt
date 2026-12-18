@@ -1,0 +1,267 @@
+package es.almudevar.ntrip
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+
+class NtripService : Service() {
+
+    companion object {
+        private const val ACTION_STOP = "es.almudevar.ntrip.STOP"
+        private const val CHANNEL = "ntrip"
+        private const val NOTIF_ID = 1
+
+        fun start(ctx: Context) {
+            ContextCompat.startForegroundService(ctx, Intent(ctx, NtripService::class.java))
+        }
+
+        fun stop(ctx: Context) {
+            ctx.startService(Intent(ctx, NtripService::class.java).setAction(ACTION_STOP))
+        }
+    }
+
+    private lateinit var cfg: Config
+    private var client: NtripClient? = null
+    @Volatile private var link: DeviceLink? = null
+    @Volatile private var share: TcpServerLink? = null
+    private var deviceThread: Thread? = null
+    private var shareThread: Thread? = null
+    @Volatile private var stopping = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastBytes = 0L
+    private var tickCount = 0
+
+    private val nmea = Nmea.LineAssembler { onNmeaLine(it) }
+
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) { AppState.phoneLocation = location }
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            shutdown()
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (AppState.running) return START_NOT_STICKY
+
+        cfg = Prefs.load(this)
+        createChannel()
+        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        if (hasLocationPermission()) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        try {
+            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"), types)
+        } catch (e: Exception) {
+            // Por si el sistema rechaza el tipo "location": arrancamos solo como dispositivo conectado
+            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        }
+
+        AppState.resetSession()
+        AppState.running = true
+        stopping = false
+        AppState.log("Inicio: ${cfg.host}:${cfg.port}/${cfg.mount}")
+
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlmuNTRIP::run").apply {
+            setReferenceCounted(false); acquire()
+        }
+
+        if (cfg.ggaSource == GgaSource.PHONE) startPhoneGps()
+        startDevice()
+        if (cfg.nmeaShare && cfg.output != Output.TCP) startShare()
+
+        client = NtripClient(cfg, sink = { b, n -> link?.write(b, n) }, ggaProvider = { currentGga() }).also { it.start() }
+
+        handler.post(tick)
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        shutdown()
+        super.onDestroy()
+    }
+
+    private fun shutdown() {
+        if (!AppState.running) return
+        stopping = true
+        AppState.running = false
+        handler.removeCallbacks(tick)
+        client?.stop(); client = null
+        link?.close(); link = null
+        deviceThread?.interrupt(); deviceThread = null
+        share?.close(); share = null
+        shareThread?.interrupt(); shareThread = null
+        try { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) } catch (_: Exception) {}
+        try { wakeLock?.release() } catch (_: Exception) {}
+        wakeLock = null
+        AppState.casterStatus = "Desconectado"
+        AppState.deviceStatus = "—"
+        AppState.rateBps = 0
+        AppState.log("Detenido")
+    }
+
+    // ------------------------------------------------------------------ receptor
+    private fun makeLink(): DeviceLink? {
+        val onData: (ByteArray, Int) -> Unit = { b, n -> nmea.feed(b, n) }
+        return when (cfg.output) {
+            Output.USB -> UsbLink(this, cfg.baud, onData)
+            Output.BLUETOOTH -> BtLink(this, cfg.btAddress, cfg.btName, onData)
+            Output.TCP -> TcpServerLink(cfg.tcpPort, onData, "Servidor TCP")
+            else -> null
+        }
+    }
+
+    private fun startDevice() {
+        if (cfg.output == Output.NONE) {
+            AppState.deviceStatus = "Sin receptor (solo monitorizar)"
+            return
+        }
+        deviceThread = Thread({
+            var lastErr = ""
+            while (!stopping) {
+                val l = makeLink() ?: break
+                link = l
+                try {
+                    AppState.deviceStatus = "Abriendo ${l.label}…"
+                    l.open()
+                    AppState.deviceStatus = "Conectado: ${l.label}"
+                    AppState.log("Receptor conectado: ${l.label}")
+                    lastErr = ""
+                    l.readLoop()
+                } catch (e: Exception) {
+                    if (!stopping) {
+                        val msg = e.message ?: e.javaClass.simpleName
+                        AppState.deviceStatus = "Receptor: $msg"
+                        if (msg != lastErr) AppState.log("Receptor: $msg")
+                        lastErr = msg
+                    }
+                }
+                l.close()
+                if (stopping) break
+                try { Thread.sleep(3_000) } catch (_: InterruptedException) { break }
+            }
+        }, "ntrip-device").also { it.start() }
+    }
+
+    private fun startShare() {
+        val s = TcpServerLink(cfg.nmeaSharePort, { _, _ -> }, "NMEA")
+        share = s
+        shareThread = Thread({
+            try { s.open(); AppState.log("Compartiendo NMEA en 127.0.0.1:${cfg.nmeaSharePort}"); s.readLoop() }
+            catch (e: Exception) { if (!stopping) AppState.log("NMEA TCP: ${e.message}") }
+        }, "nmea-share").also { it.start() }
+    }
+
+    private fun onNmeaLine(line: String) {
+        if (!Nmea.checksumOk(line)) return
+        share?.let { val b = (line + "\r\n").toByteArray(Charsets.US_ASCII); it.write(b, b.size) }
+        if (line.length > 6 && line.substring(3, 6) == "GGA") {
+            val g = Nmea.parseGga(line) ?: return
+            AppState.fix = g
+            AppState.fixTime = System.currentTimeMillis()
+            if (g.quality > 0) AppState.receiverGga = line + "\r\n"
+        }
+    }
+
+    // ------------------------------------------------------------------ GGA
+    private fun currentGga(): String? = when (cfg.ggaSource) {
+        GgaSource.RECEIVER -> {
+            val fresh = System.currentTimeMillis() - AppState.fixTime < 10_000
+            if (fresh) AppState.receiverGga else null
+        }
+        GgaSource.PHONE -> AppState.phoneLocation?.let {
+            Nmea.buildGga(it.latitude, it.longitude, it.altitude, 1, 10, 1.0)
+        }
+        GgaSource.MANUAL -> Nmea.buildGga(cfg.manualLat, cfg.manualLon, 0.0)
+        else -> null
+    }
+
+    private fun hasLocationPermission() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    private fun startPhoneGps() {
+        if (!hasLocationPermission()) {
+            AppState.log("Sin permiso de ubicación: no se puede usar el GPS del móvil")
+            return
+        }
+        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper())
+            AppState.phoneLocation = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+        } catch (e: Exception) {
+            AppState.log("GPS del móvil: ${e.message}")
+        }
+    }
+
+    // ------------------------------------------------------------------ notificación / reloj
+    private val tick = object : Runnable {
+        override fun run() {
+            val b = AppState.bytesIn.get()
+            AppState.rateBps = b - lastBytes
+            lastBytes = b
+            if (tickCount++ % 5 == 0) updateNotification()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private fun updateNotification() {
+        val f = AppState.fix
+        val fresh = System.currentTimeMillis() - AppState.fixTime < 5_000
+        val fixTxt = if (f != null && fresh) Nmea.qualityName(f.quality) else "Sin NMEA"
+        val text = "$fixTxt · ${AppState.casterStatus} · ${AppState.rateBps} B/s"
+        try {
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
+        } catch (_: Exception) {}
+    }
+
+    private fun createChannel() {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Conexión NTRIP", NotificationManager.IMPORTANCE_LOW))
+        }
+    }
+
+    private fun buildNotification(text: String) = NotificationCompat.Builder(this, CHANNEL)
+        .setSmallIcon(R.drawable.ic_stat)
+        .setContentTitle("AlmuNTRIP")
+        .setContentText(text)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(
+            PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        )
+        .addAction(
+            0, "Detener",
+            PendingIntent.getService(
+                this, 1, Intent(this, NtripService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        .build()
+}

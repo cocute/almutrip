@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <!-- ===== ESTADO ===== -->
+        <LinearLayout
+            android:id="@+id/fixCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="#424242">
+
+            <TextView
+                android:id="@+id/txtFix"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="SIN DATOS"
+                android:textColor="#FFFFFF"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtFixDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtBase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="10dp"
+            android:text="CONECTAR"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtCaster"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#E0E0E0"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/txtDevice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#E0E0E0"
+            android:textSize="14sp" />
+
+        <TextView style="@style/Section" android:text="Mensajes RTCM recibidos" />
+
+        <TextView
+            android:id="@+id/txtRtcm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="#E0E0E0"
+            android:textSize="12sp"
+            android:text="—" />
+
+        <!-- ===== CASTER ===== -->
+        <TextView style="@style/Section" android:text="Caster NTRIP" />
+
+        <TextView style="@style/Label" android:text="Servidor (host o IP)" />
+        <EditText android:id="@+id/edHost" style="@style/Field" android:inputType="textUri" android:hint="ej. ergnss-tr.ign.es" />
+
+        <TextView style="@style/Label" android:text="Puerto" />
+        <EditText android:id="@+id/edPort" style="@style/Field" android:inputType="number" android:hint="2101" />
+
+        <TextView style="@style/Label" android:text="Usuario" />
+        <EditText android:id="@+id/edUser" style="@style/Field" android:inputType="text" />
+
+        <TextView style="@style/Label" android:text="Contraseña" />
+        <EditText android:id="@+id/edPass" style="@style/Field" android:inputType="textPassword" />
+
+        <TextView style="@style/Label" android:text="Punto de montaje" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/edMount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:inputType="text" />
+            <Button
+                android:id="@+id/btnMounts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lista" />
+        </LinearLayout>
+
+        <TextView style="@style/Label" android:text="Versión NTRIP" />
+        <Spinner android:id="@+id/spVersion" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <!-- ===== GGA ===== -->
+        <TextView style="@style/Section" android:text="Posición enviada al caster (GGA)" />
+
+        <TextView style="@style/Label" android:text="Origen de la posición" />
+        <Spinner android:id="@+id/spGga" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:id="@+id/rowGgaInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Enviar cada (segundos)" />
+            <EditText android:id="@+id/edGgaInterval" style="@style/Field" android:inputType="number" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowManual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Latitud (grados decimales)" />
+            <EditText android:id="@+id/edLat" style="@style/Field" android:inputType="numberSigned|numberDecimal" />
+            <TextView style="@style/Label" android:text="Longitud (grados decimales, oeste negativo)" />
+            <EditText android:id="@+id/edLon" style="@style/Field" android:inputType="numberSigned|numberDecimal" />
+            <Button
+                android:id="@+id/btnHere"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Usar posición actual" />
+        </LinearLayout>
+
+        <!-- ===== SALIDA ===== -->
+        <TextView style="@style/Section" android:text="Receptor GPS (salida de correcciones)" />
+
+        <TextView style="@style/Label" android:text="Conexión con el receptor" />
+        <Spinner android:id="@+id/spOutput" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:id="@+id/rowUsb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Velocidad (baudios)" />
+            <Spinner android:id="@+id/spBaud" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <Button
+                android:id="@+id/btnUsbPerm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Detectar USB / dar permiso" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowBt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Dispositivo Bluetooth (emparejado antes en Ajustes)" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Spinner
+                    android:id="@+id/spBt"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+                <Button
+                    android:id="@+id/btnBtRefresh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Buscar" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowTcp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Puerto TCP local (otras apps se conectan a 127.0.0.1)" />
+            <EditText android:id="@+id/edTcpPort" style="@style/Field" android:inputType="number" />
+        </LinearLayout>
+
+        <!-- ===== OPCIONES ===== -->
+        <TextView style="@style/Section" android:text="Opciones" />
+
+        <CheckBox
+            android:id="@+id/chkReconnect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Reconectar automáticamente" />
+
+        <CheckBox
+            android:id="@+id/chkScreen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mantener pantalla encendida" />
+
+        <CheckBox
+            android:id="@+id/chkShare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Compartir NMEA del receptor por TCP (para app de guiado)" />
+
+        <LinearLayout
+            android:id="@+id/rowShare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Label" android:text="Puerto NMEA (127.0.0.1)" />
+            <EditText android:id="@+id/edSharePort" style="@style/Field" android:inputType="number" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#9E9E9E"
+            android:textSize="12sp"
+            android:text="Los cambios de configuración se aplican al volver a conectar." />
+
+        <!-- ===== REGISTRO ===== -->
+        <TextView style="@style/Section" android:text="Registro" />
+        <TextView
+            android:id="@+id/txtLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="#BDBDBD"
+            android:textIsSelectable="true"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FTDI -->
+    <usb-device vendor-id="1027" />
+    <!-- Prolific PL2303 -->
+    <usb-device vendor-id="1659" />
+    <!-- Silabs CP210x -->
+    <usb-device vendor-id="4292" />
+    <!-- WCH CH340/CH341/CH9102 -->
+    <usb-device vendor-id="6790" />
+    <!-- u-blox (ZED-F9P, etc.) -->
+    <usb-device vendor-id="5446" />
+    <!-- STMicro CDC (muchos receptores chinos) -->
+    <usb-device vendor-id="1155" />
+</resources>
