@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_status" android:icon="@drawable/ic_nav_status" android:title="Estado" />
+    <item android:id="@+id/nav_server" android:icon="@drawable/ic_nav_server" android:title="Servidor" />
+    <item android:id="@+id/nav_receiver" android:icon="@drawable/ic_nav_receiver" android:title="Receptor" />
+    <item android:id="@+id/nav_log" android:icon="@drawable/ic_nav_log" android:title="Registro" />
+</menu>

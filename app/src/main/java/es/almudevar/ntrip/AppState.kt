@@ -18,6 +18,15 @@ object AppState {
 
     val bytesIn = AtomicLong()
     @Volatile var rateBps = 0L
+    /** Historial de velocidad (B/s), un valor por segundo. */
+    val rateHistory = LongArray(120)
+    @Volatile var rateHead = 0
+
+    fun pushRate(v: Long) {
+        rateBps = v
+        rateHistory[rateHead] = v
+        rateHead = (rateHead + 1) % rateHistory.size
+    }
     @Volatile var connectedSince = 0L
     @Volatile var lastDataTime = 0L
     val reconnects = AtomicInteger()
@@ -77,6 +86,8 @@ object AppState {
 
     fun logText(): String = synchronized(logLines) { logLines.joinToString("\n") }
 
+    fun clearLog() = synchronized(logLines) { logLines.clear() }
+
     fun onData(n: Int) {
         bytesIn.addAndGet(n.toLong())
         lastDataTime = System.currentTimeMillis()
@@ -96,7 +107,7 @@ object AppState {
     }
 
     fun resetSession() {
-        bytesIn.set(0); rateBps = 0; connectedSince = 0; lastDataTime = 0
+        bytesIn.set(0); rateBps = 0; rateHistory.fill(0); connectedSince = 0; lastDataTime = 0
         reconnects.set(0); ggaSent.set(0); lastGgaSentTime = 0
         rtcm.clear(); badFrames = 0
         sampled.set(0); sixOfEight.set(0)

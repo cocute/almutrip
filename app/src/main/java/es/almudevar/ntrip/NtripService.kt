@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -45,6 +46,7 @@ class NtripService : Service() {
     private var shareThread: Thread? = null
     @Volatile private var stopping = false
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     private val handler = Handler(Looper.getMainLooper())
     private var lastBytes = 0L
     private var tickCount = 0
@@ -63,14 +65,20 @@ class NtripService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            Prefs.setWantRunning(this, false)
             shutdown()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        if (AppState.running) return START_NOT_STICKY
+        if (AppState.running) return START_STICKY
 
         cfg = Prefs.load(this)
+        // intent == null: Android ha vuelto a arrancar el servicio tras cerrarlo
+        if (intent == null && (!Prefs.wantRunning(this) || !cfg.autoRestart)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         createChannel()
         var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         if (hasLocationPermission()) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
@@ -78,9 +86,17 @@ class NtripService : Service() {
             ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"), types)
         } catch (e: Exception) {
             // Por si el sistema rechaza el tipo "location": arrancamos solo como dispositivo conectado
-            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            try {
+                ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            } catch (e2: Exception) {
+                AppState.log("Android no permite arrancar en segundo plano: abre la app")
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
+        Prefs.setWantRunning(this, true)
+        if (intent == null) AppState.log("Android cerró la app: reconectando automáticamente")
 
         AppState.resetSession()
         AppState.running = true
@@ -91,6 +107,13 @@ class NtripService : Service() {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlmuNTRIP::run").apply {
             setReferenceCounted(false); acquire()
         }
+        try {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            @Suppress("DEPRECATION")
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "AlmuNTRIP::wifi").apply {
+                setReferenceCounted(false); acquire()
+            }
+        } catch (_: Exception) {}
 
         if (cfg.ggaSource == GgaSource.PHONE) startPhoneGps()
         startDevice()
@@ -99,7 +122,13 @@ class NtripService : Service() {
         client = NtripClient(cfg, sink = { b, n -> link?.write(b, n) }, ggaProvider = { currentGga() }).also { it.start() }
 
         handler.post(tick)
-        return START_NOT_STICKY
+        return START_STICKY
+    }
+
+    /** Al quitar la app de recientes el servicio sigue funcionando. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (AppState.running) AppState.log("App quitada de recientes: la conexión sigue activa")
     }
 
     override fun onDestroy() {
@@ -120,6 +149,8 @@ class NtripService : Service() {
         try { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) } catch (_: Exception) {}
         try { wakeLock?.release() } catch (_: Exception) {}
         wakeLock = null
+        try { wifiLock?.release() } catch (_: Exception) {}
+        wifiLock = null
         AppState.casterStatus = "Desconectado"
         AppState.deviceStatus = "—"
         AppState.rateBps = 0
@@ -224,9 +255,9 @@ class NtripService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val b = AppState.bytesIn.get()
-            AppState.rateBps = b - lastBytes
+            AppState.pushRate(b - lastBytes)
             lastBytes = b
-            if (tickCount++ % 5 == 0) updateNotification()
+            if (tickCount++ % 3 == 0) updateNotification()
             handler.postDelayed(this, 1000)
         }
     }
@@ -235,7 +266,7 @@ class NtripService : Service() {
         val f = AppState.fix
         val fresh = System.currentTimeMillis() - AppState.fixTime < 5_000
         val fixTxt = if (f != null && fresh) Nmea.qualityName(f.quality) else "Sin NMEA"
-        val text = "$fixTxt · ${AppState.casterStatus} · ${AppState.rateBps} B/s"
+        val text = "$fixTxt · ${AppState.rateBps} B/s · ${AppState.casterStatus}"
         try {
             getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
         } catch (_: Exception) {}
@@ -254,6 +285,9 @@ class NtripService : Service() {
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
+        .setCategory(NotificationCompat.CATEGORY_SERVICE)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .setColor(0xFF2E7D32.toInt())
         .setContentIntent(
             PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         )

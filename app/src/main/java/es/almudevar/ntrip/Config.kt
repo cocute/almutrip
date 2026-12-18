@@ -51,6 +51,7 @@ data class Config(
     val nmeaSharePort: Int = 9999,
     val autoReconnect: Boolean = true,
     val keepScreenOn: Boolean = true,
+    val autoRestart: Boolean = true,
 )
 
 object Prefs {
@@ -81,6 +82,7 @@ object Prefs {
             nmeaSharePort = p.getInt("nmeaSharePort", d.nmeaSharePort),
             autoReconnect = p.getBoolean("autoReconnect", d.autoReconnect),
             keepScreenOn = p.getBoolean("keepScreenOn", d.keepScreenOn),
+            autoRestart = p.getBoolean("autoRestart", d.autoRestart),
         )
     }
 
@@ -107,6 +109,20 @@ object Prefs {
             .putInt("nmeaSharePort", c.nmeaSharePort)
             .putBoolean("autoReconnect", c.autoReconnect)
             .putBoolean("keepScreenOn", c.keepScreenOn)
+            .putBoolean("autoRestart", c.autoRestart)
             .apply()
     }
+
+    /** true mientras el usuario quiere estar conectado (para volver a arrancar si Android mata la app). */
+    fun setWantRunning(ctx: Context, on: Boolean) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putBoolean("wantRunning", on).apply()
+
+    fun batteryAsked(ctx: Context) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getBoolean("batteryAsked", false)
+
+    fun setBatteryAsked(ctx: Context) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putBoolean("batteryAsked", true).apply()
+
+    fun wantRunning(ctx: Context) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getBoolean("wantRunning", false)
 }
