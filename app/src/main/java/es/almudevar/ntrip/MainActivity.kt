@@ -151,10 +151,15 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContentView(R.layout.activity_main)
+        // Barras del sistema y teclado: con el teclado abierto se oculta la barra de pestañas
+        // y el contenido se ajusta justo encima del teclado (sin huecos ni saltos).
+        val navBar = findViewById<BottomNavigationView>(R.id.bottomNav)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, ime.bottom)
+            v.setPadding(bars.left, bars.top, bars.right, if (imeVisible) ime.bottom else 0)
+            navBar.visibility = if (imeVisible) View.GONE else View.VISIBLE
             insets
         }
         bindViews()
@@ -231,6 +236,14 @@ class MainActivity : AppCompatActivity() {
             "servers" -> { nav.selectedItemId = R.id.nav_server; handler.postDelayed({ showServerManager() }, 300) }
             "receiver" -> nav.selectedItemId = R.id.nav_receiver
             "log" -> nav.selectedItemId = R.id.nav_log
+            "keyboard" -> {
+                nav.selectedItemId = R.id.nav_server
+                handler.postDelayed({
+                    edHost.requestFocus()
+                    getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        .showSoftInput(edHost, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }, 800)
+            }
             else -> nav.selectedItemId = R.id.nav_status
         }
         return true
