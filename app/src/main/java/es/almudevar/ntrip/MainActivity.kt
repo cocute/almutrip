@@ -152,6 +152,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         bindViews()
+        applyWideLayout()
         setupDropdowns()
         loadConfig(Prefs.load(this))
         setupNavigation()
@@ -319,6 +320,52 @@ class MainActivity : AppCompatActivity() {
         pages[R.id.nav_server] = findViewById(R.id.pageServer)
         pages[R.id.nav_receiver] = findViewById(R.id.pageReceiver)
         pages[R.id.nav_log] = findViewById(R.id.pageLog)
+    }
+
+    /**
+     * Pantallas anchas (móviles plegables abiertos, tablets, apaisado):
+     * reparte el contenido de cada pestaña en dos columnas.
+     */
+    private fun applyWideLayout() {
+        val wDp = resources.configuration.screenWidthDp
+        if (wDp < 600) return
+        fun split(id: Int, leftCount: Int) {
+            val content = findViewById<LinearLayout>(id)
+            val kids = (0 until content.childCount).map { content.getChildAt(it) }
+            content.removeAllViews()
+            content.orientation = LinearLayout.HORIZONTAL
+            val gap = dp(10)
+            val left = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = gap }
+            }
+            val right = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = gap }
+            }
+            kids.forEachIndexed { i, v -> (if (i < leftCount) left else right).addView(v) }
+            content.addView(left); content.addView(right)
+        }
+        split(R.id.contentStatus, 4)    // estado + botón + fichas | conexión + RTCM
+        split(R.id.contentServer, 1)    // mis servidores | datos de conexión
+        split(R.id.contentReceiver, 2)  // receptor + GGA | opciones + batería
+        // Primera ficha de cada columna sin hueco extra arriba
+        for (id in listOf(R.id.contentServer, R.id.contentReceiver)) {
+            val c = findViewById<LinearLayout>(id)
+            for (k in 0 until c.childCount) {
+                val col = c.getChildAt(k) as LinearLayout
+                (col.getChildAt(0)?.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(4)
+            }
+        }
+        val pad = if (wDp >= 840) dp(32) else dp(20)
+        for (id in listOf(R.id.contentStatus, R.id.contentServer, R.id.contentReceiver)) {
+            val c = findViewById<LinearLayout>(id)
+            c.setPadding(pad, c.paddingTop, pad, c.paddingBottom)
+        }
+        // La conexión arriba del todo en la columna derecha
+        val st = findViewById<LinearLayout>(R.id.contentStatus)
+        val rightCol = st.getChildAt(1) as LinearLayout
+        (rightCol.getChildAt(0)?.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(4)
     }
 
     private fun setupNavigation() {
