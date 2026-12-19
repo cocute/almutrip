@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
@@ -41,7 +40,7 @@ android {
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("almu") }
         getByName("release") {
-            // R8: reduce tamaño y memoria. Sin ofuscar, para que los informes de fallos se lean tal cual.
+            // R8 completo: reduce, optimiza y ofusca. El archivo de desofuscación va dentro del .aab.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -59,7 +58,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
 
