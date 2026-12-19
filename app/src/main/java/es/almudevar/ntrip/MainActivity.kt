@@ -23,7 +23,16 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.graphics.Typeface
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -55,6 +64,8 @@ class Dropdown(private val view: MaterialAutoCompleteTextView) {
         index = index
     }
 }
+
+const val PRIVACY_URL = "https://cocute.github.io/almutrip/privacidad.html"
 
 class MainActivity : AppCompatActivity() {
 
@@ -129,7 +140,17 @@ class MainActivity : AppCompatActivity() {
     // ================================================================== ciclo de vida
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContentView(R.layout.activity_main)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, ime.bottom)
+            insets
+        }
         bindViews()
         setupDropdowns()
         loadConfig(Prefs.load(this))
@@ -159,6 +180,11 @@ class MainActivity : AppCompatActivity() {
         chkShare.setOnCheckedChangeListener { _, _ -> updateVisibility() }
         chkScreen.setOnCheckedChangeListener { _, on -> applyScreen(on) }
 
+        findViewById<View>(R.id.titleBox).setOnClickListener { showAbout() }
+        findViewById<View>(R.id.txtFooter).setOnClickListener { showAbout() }
+        (findViewById<TextView>(R.id.txtFooter)).text = "AlmuNTRIP ${appVersion()} · por Javier Gracia"
+
+        if (handleDemo(intent)) return
         askBasicPermissions()
 
         // Si Android cerró la app estando conectada, volvemos a conectar
@@ -167,6 +193,62 @@ class MainActivity : AppCompatActivity() {
             AppState.log("Reanudando la conexión anterior")
             NtripService.start(this)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDemo(intent)
+    }
+
+    // ================================================================== modo demostración (capturas)
+    private var demoRunning = false
+    private val demoTick = object : Runnable {
+        override fun run() { Demo.tick(); handler.postDelayed(this, 1000) }
+    }
+
+    /** am start ... --ez demo true --es tab status|server|servers|receiver|log */
+    private fun handleDemo(i: Intent?): Boolean {
+        if (i?.getBooleanExtra("demo", false) != true) return false
+        if (!demoRunning) {
+            demoRunning = true
+            Demo.start(this)
+            loadConfig(Demo.config)
+            handler.post(demoTick)
+        }
+        val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
+        openDialog?.dismiss()
+        when (i.getStringExtra("tab")) {
+            "server" -> nav.selectedItemId = R.id.nav_server
+            "servers" -> { nav.selectedItemId = R.id.nav_server; handler.postDelayed({ showServerManager() }, 300) }
+            "receiver" -> nav.selectedItemId = R.id.nav_receiver
+            "log" -> nav.selectedItemId = R.id.nav_log
+            else -> nav.selectedItemId = R.id.nav_status
+        }
+        return true
+    }
+
+    private var openDialog: AlertDialog? = null
+
+    // ================================================================== acerca de
+    private fun appVersion(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    } catch (_: Exception) { "" }
+
+    private fun showAbout() {
+        MaterialAlertDialogBuilder(this)
+            .setIcon(R.mipmap.ic_launcher)
+            .setTitle("AlmuNTRIP")
+            .setMessage(
+                "Versión ${appVersion()}\n\n" +
+                "Cliente NTRIP para recibir correcciones RTK por internet y enviarlas a tu receptor GPS por USB, Bluetooth o TCP.\n\n" +
+                "Desarrollada por Javier Gracia\nAlmudévar (Huesca)"
+            )
+            .setPositiveButton("Cerrar", null)
+            .setNeutralButton("Privacidad") { _, _ ->
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } catch (_: Exception) {}
+            }
+            .show()
     }
 
     override fun onResume() {
@@ -178,7 +260,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(uiTick)
-        if (!AppState.running) readConfig()?.let { Prefs.save(this, it) }
+        if (!AppState.running && !demoRunning) readConfig()?.let { Prefs.save(this, it) }
     }
 
     // ================================================================== vistas
@@ -364,6 +446,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggle() {
+        if (demoRunning) { toast("Modo demostración"); return }
         if (AppState.running) {
             NtripService.stop(this)
             return
@@ -390,16 +473,16 @@ class MainActivity : AppCompatActivity() {
     private fun isIgnoringBattery(): Boolean =
         getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-    @SuppressLint("BatteryLife")
     private fun askIgnoreBattery() {
         if (isIgnoringBattery()) {
             toast("Ya está sin restricciones de batería")
             return
         }
+        toast("Busca AlmuNTRIP en la lista y elige «No optimizar» / «Sin restricciones»")
         try {
-            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-        } catch (_: Exception) {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
     }
 
@@ -546,24 +629,108 @@ class MainActivity : AppCompatActivity() {
         else toast("Servidor «${p.name}» seleccionado")
     }
 
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
     private fun showServerManager() {
-        val list = ServerStore.load(this)
-        if (list.isEmpty()) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Mis servidores")
-                .setMessage("Todavía no hay servidores guardados.\n\nRellena los datos y pulsa «Guardar» para añadirlo a la lista.")
-                .setPositiveButton("Guardar el actual") { _, _ -> askSaveServer("") }
-                .setNegativeButton("Cerrar", null)
-                .show()
-            return
+        val list = if (demoRunning) Demo.servers else ServerStore.load(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(8))
         }
-        val labels = list.map { (if (it.name == currentProfile) "▶  " else "") + it.name + "\n" + it.summary() }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Mis servidores (${list.size})")
-            .setItems(labels) { _, i -> serverOptions(list[i]) }
+        var dialog: AlertDialog? = null
+
+        if (list.isEmpty()) {
+            box.addView(TextView(this).apply {
+                text = "Todavía no hay servidores guardados.\n\nRellena los datos en la pestaña Servidor y pulsa «Guardar» para añadirlo aquí."
+                setTextColor(Color.parseColor("#B4BDB3")); textSize = 15f
+                setPadding(dp(8), dp(12), dp(8), dp(12))
+            })
+        }
+
+        for (p in list) {
+            val active = p.name == currentProfile
+            val card = MaterialCardView(this).apply {
+                radius = dp(18).toFloat()
+                setCardBackgroundColor(Color.parseColor(if (active) "#1C3F27" else "#242B26"))
+                strokeWidth = if (active) dp(2) else dp(1)
+                strokeColor = Color.parseColor(if (active) "#7EDB8F" else "#3A433B")
+                cardElevation = 0f
+                isClickable = true; isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(10) }
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(14), dp(6), dp(14))
+            }
+            // Insignia con el tipo
+            val badge = TextView(this).apply {
+                text = when (p.protocol) { Protocol.NTRIP2 -> "N2"; Protocol.TCP -> "TCP"; else -> "N1" }
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor(if (active) "#00391A" else "#D2E8D1"))
+                textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+                setBackgroundResource(R.drawable.dot)
+                backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (active) "#7EDB8F" else "#2E4A35"))
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) }
+            }
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            col.addView(TextView(this).apply {
+                text = p.name
+                setTextColor(Color.WHITE); textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+            })
+            col.addView(TextView(this).apply {
+                text = if (p.protocol == Protocol.TCP || p.mount.isEmpty()) "${p.host}:${p.port}" else "${p.host}:${p.port}  ·  ${p.mount}"
+                setTextColor(Color.parseColor("#C8D2C7")); textSize = 13.5f
+                setPadding(0, dp(2), 0, 0)
+            })
+            val tags = ArrayList<String>()
+            tags.add(when (p.protocol) { Protocol.NTRIP2 -> "NTRIP 2.0"; Protocol.TCP -> "TCP directo"; else -> "NTRIP 1.0" })
+            if (p.rtcmFormat != RtcmFormat.AUTO) tags.add(RtcmFormat.names[p.rtcmFormat])
+            if (p.user.isNotEmpty()) tags.add("usuario ${p.user}")
+            col.addView(TextView(this).apply {
+                text = tags.joinToString("  ·  ")
+                setTextColor(Color.parseColor("#8C968B")); textSize = 12.5f
+                setPadding(0, dp(2), 0, 0)
+            })
+            if (active) col.addView(TextView(this).apply {
+                text = "EN USO"
+                setTextColor(Color.parseColor("#7EDB8F")); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                letterSpacing = 0.1f
+                setPadding(0, dp(4), 0, 0)
+            })
+            val more = TextView(this).apply {
+                text = "⋮"
+                setTextColor(Color.parseColor("#C8D2C7")); textSize = 24f
+                gravity = Gravity.CENTER
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                layoutParams = LinearLayout.LayoutParams(dp(44), dp(52))
+                setOnClickListener { dialog?.dismiss(); serverOptions(p) }
+            }
+            row.addView(badge); row.addView(col); row.addView(more)
+            card.addView(row)
+            card.setOnClickListener { dialog?.dismiss(); applyProfile(p) }
+            box.addView(card)
+        }
+
+        if (list.isNotEmpty()) box.addView(TextView(this).apply {
+            text = "Toca un servidor para usarlo · ⋮ para editarlo"
+            setTextColor(Color.parseColor("#8C968B")); textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(14), 0, 0)
+        })
+
+        val scroll = ScrollView(this).apply { addView(box) }
+        dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(if (list.isEmpty()) "Mis servidores" else "Mis servidores (${list.size})")
+            .setView(scroll)
             .setPositiveButton("Guardar el actual") { _, _ -> askSaveServer("") }
             .setNegativeButton("Cerrar", null)
             .show()
+        openDialog = dialog
     }
 
     private fun serverOptions(p: ServerProfile) {

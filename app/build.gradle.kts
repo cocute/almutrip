@@ -3,16 +3,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+val uploadJks = file("upload.jks")
+val uploadPass = System.getenv("UPLOAD_STORE_PASSWORD") ?: ""
+val hasUploadKey = uploadJks.exists() && uploadPass.isNotEmpty()
+
 android {
     namespace = "es.almudevar.ntrip"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "es.almudevar.ntrip"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        targetSdk = 36
+        versionCode = runNumber + 10
+        versionName = "1.3.$runNumber"
     }
 
     signingConfigs {
@@ -22,6 +27,15 @@ android {
             keyAlias = "almuntrip"
             keyPassword = "almuntrip"
         }
+        // Clave de subida a Google Play (llega por los secretos de GitHub)
+        create("upload") {
+            if (hasUploadKey) {
+                storeFile = uploadJks
+                storePassword = uploadPass
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")?.ifEmpty { null } ?: "upload"
+                keyPassword = uploadPass
+            }
+        }
     }
 
     buildTypes {
@@ -29,6 +43,12 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("almu")
+        }
+        // Versión para Google Play (genera el .aab)
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "almu")
         }
     }
 
