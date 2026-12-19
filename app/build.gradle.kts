@@ -41,7 +41,10 @@ android {
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("almu") }
         getByName("release") {
-            isMinifyEnabled = false
+            // R8: reduce tamaño y memoria. Sin ofuscar, para que los informes de fallos se lean tal cual.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("almu")
         }
         // Versión para Google Play (genera el .aab)
@@ -63,6 +66,6 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.google.android.material:material:1.13.0")
     implementation("com.github.mik3y:usb-serial-for-android:3.8.1")
 }

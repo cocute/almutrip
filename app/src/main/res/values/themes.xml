@@ -18,8 +18,6 @@
         <item name="colorOnSurfaceVariant">#B4BDB3</item>
         <item name="colorOutline">#7E887E</item>
         <item name="colorOutlineVariant">#3A433B</item>
-        <item name="android:statusBarColor">#0E1311</item>
-        <item name="android:navigationBarColor">#1A201C</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
