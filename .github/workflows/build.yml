@@ -66,11 +66,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ultima
-          name: NTRIP Tractor (última compilación)
+          name: NTRIP Tractor 1.3.${{ github.run_number }}
           body: |
-            Compilación ${{ github.run_number }} (commit ${{ github.sha }})
-            - NTRIP-Tractor.apk → para instalar directamente en el móvil
-            - NTRIP-Tractor-play.aab → para subir a Google Play Console
+            ## NTRIP Tractor 1.3.${{ github.run_number }}
+            Versión interna (versionCode): número de compilación + 10
+
+            **Último cambio:** ${{ github.event.head_commit.message || 'Compilación manual' }}
+
+            - **NTRIP-Tractor.apk** → para instalar directamente en el móvil
+            - **NTRIP-Tractor-play.aab** → para subir a Google Play Console
+
+            Compilada el ${{ github.event.head_commit.timestamp }}
           make_latest: true
           files: |
             NTRIP-Tractor.apk
