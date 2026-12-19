@@ -1,7 +1,7 @@
 # Ficha de Google Play — NTRIP Tractor (español)
 
 ## Nombre de la app (máx. 30)
-NTRIP Tractor - Correcciones RTK
+NTRIP Tractor - Corrección RTK
 
 ## Descripción breve (máx. 80)
 Correcciones RTK por internet (NTRIP) para tu receptor GPS por USB o Bluetooth
