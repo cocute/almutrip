@@ -29,7 +29,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -162,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnServers).setOnClickListener { showServerManager() }
         findViewById<View>(R.id.btnSaveServer).setOnClickListener { askSaveServer(currentProfile) }
         findViewById<View>(R.id.btnNewServer).setOnClickListener { newServer() }
+        findViewById<View>(R.id.btnBackup).setOnClickListener { showBackupMenu() }
         findViewById<View>(R.id.btnBtRefresh).setOnClickListener { refreshBt(true) }
         findViewById<View>(R.id.btnUsbPerm).setOnClickListener {
             val r = UsbLink.requestPermission(this)
@@ -184,6 +188,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.titleBox).setOnClickListener { showAbout() }
 
         if (handleDemo(intent)) return
+        handleOpenFile(intent)
         askBasicPermissions()
 
         // Si Android cerró la app estando conectada, volvemos a conectar
@@ -198,6 +203,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleDemo(intent)
+        handleOpenFile(intent)
     }
 
     // ================================================================== modo demostración (capturas)
@@ -228,6 +234,81 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var openDialog: AlertDialog? = null
+
+    // ================================================================== copia de seguridad
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) try {
+            contentResolver.openOutputStream(uri)?.use { it.write(Backup.toJson(this).toByteArray()) }
+            toast("Copia guardada")
+        } catch (e: Exception) { toast("No se pudo guardar: ${e.message}") }
+    }
+
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importFrom(uri)
+    }
+
+    private fun saveCurrentSettings() {
+        if (!demoRunning) readConfig()?.let { Prefs.save(this, it) }
+    }
+
+    private fun showBackupMenu() {
+        saveCurrentSettings()
+        val n = ServerStore.load(this).size
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Copia de seguridad")
+            .setMessage("Guarda tus $n servidor(es) y todos los ajustes en un archivo para pasarlos a otro móvil o recuperarlos al reinstalar.\n\nOjo: el archivo incluye las contraseñas de los casters; envíalo solo a ti mismo.")
+            .setPositiveButton("Guardar en archivo") { _, _ -> exportLauncher.launch(Backup.fileName()) }
+            .setNeutralButton("Cargar copia") { _, _ ->
+                importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
+            }
+            .setNegativeButton("Enviar…") { _, _ -> shareBackup() }
+            .show()
+    }
+
+    private fun shareBackup() {
+        try {
+            val dir = File(cacheDir, "copias").apply { mkdirs() }
+            val f = File(dir, Backup.fileName())
+            f.writeText(Backup.toJson(this))
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("application/json")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .putExtra(Intent.EXTRA_SUBJECT, "Copia de NTRIP Tractor")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(send, "Enviar copia de NTRIP Tractor"))
+        } catch (e: Exception) { toast("No se pudo preparar la copia: ${e.message}") }
+    }
+
+    private fun importFrom(uri: Uri) {
+        try {
+            val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                ?: throw IllegalArgumentException("No se pudo leer el archivo")
+            if (AppState.running) { toast("Desconecta antes de cargar una copia"); return }
+            val n = Backup.fromJson(this, text)
+            loadConfig(Prefs.load(this))
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Copia cargada")
+                .setMessage("Se han cargado $n servidor(es) y los ajustes.")
+                .setPositiveButton("Aceptar", null)
+                .show()
+        } catch (e: Exception) {
+            toast(e.message ?: "No se pudo cargar la copia")
+        }
+    }
+
+    /** Al abrir un .json de copia desde WhatsApp, Drive, correo… */
+    private fun handleOpenFile(i: Intent?) {
+        if (i?.action != Intent.ACTION_VIEW) return
+        val uri = i.data ?: return
+        i.action = null
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Cargar copia de seguridad")
+            .setMessage("¿Cargar los servidores y ajustes de este archivo? Los servidores con el mismo nombre se sustituirán.")
+            .setPositiveButton("Cargar") { _, _ -> importFrom(uri) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
 
     // ================================================================== acerca de
     private fun appVersion(): String = try {

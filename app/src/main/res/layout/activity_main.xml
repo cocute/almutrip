@@ -370,6 +370,13 @@
                                 android:layout_weight="1"
                                 android:text="Nuevo" />
                         </LinearLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBackup"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Copia de seguridad (guardar / cargar)" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
