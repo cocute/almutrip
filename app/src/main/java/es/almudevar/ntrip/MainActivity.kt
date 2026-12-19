@@ -173,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.btnCopyLog).setOnClickListener {
             getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText("AlmuNTRIP", AppState.logText()))
+                .setPrimaryClip(ClipData.newPlainText("NTRIP Tractor", AppState.logText()))
             toast("Registro copiado")
         }
         findViewById<View>(R.id.btnClearLog).setOnClickListener { AppState.clearLog(); lastLog = "x" }
@@ -181,8 +181,6 @@ class MainActivity : AppCompatActivity() {
         chkScreen.setOnCheckedChangeListener { _, on -> applyScreen(on) }
 
         findViewById<View>(R.id.titleBox).setOnClickListener { showAbout() }
-        findViewById<View>(R.id.txtFooter).setOnClickListener { showAbout() }
-        (findViewById<TextView>(R.id.txtFooter)).text = "AlmuNTRIP ${appVersion()} · por Javier Gracia"
 
         if (handleDemo(intent)) return
         askBasicPermissions()
@@ -238,11 +236,11 @@ class MainActivity : AppCompatActivity() {
     private fun showAbout() {
         MaterialAlertDialogBuilder(this)
             .setIcon(R.mipmap.ic_launcher)
-            .setTitle("AlmuNTRIP")
+            .setTitle("NTRIP Tractor")
             .setMessage(
                 "Versión ${appVersion()}\n\n" +
                 "Cliente NTRIP para recibir correcciones RTK por internet y enviarlas a tu receptor GPS por USB, Bluetooth o TCP.\n\n" +
-                "Desarrollada por Javier Gracia\nAlmudévar (Huesca)"
+                "Desarrollada por Javier Gracia Boné\nAlmudévar (Huesca)"
             )
             .setPositiveButton("Cerrar", null)
             .setNeutralButton("Privacidad") { _, _ ->
@@ -462,7 +460,7 @@ class MainActivity : AppCompatActivity() {
             Prefs.setBatteryAsked(this)
             MaterialAlertDialogBuilder(this)
                 .setTitle("Que no se corte en segundo plano")
-                .setMessage("Para que Android no cierre la conexión con la pantalla apagada o usando otras apps, permite que AlmuNTRIP funcione sin restricciones de batería.")
+                .setMessage("Para que Android no cierre la conexión con la pantalla apagada o usando otras apps, permite que NTRIP Tractor funcione sin restricciones de batería.")
                 .setPositiveButton("Permitir") { _, _ -> askIgnoreBattery() }
                 .setNegativeButton("Ahora no", null)
                 .show()
@@ -478,7 +476,7 @@ class MainActivity : AppCompatActivity() {
             toast("Ya está sin restricciones de batería")
             return
         }
-        toast("Busca AlmuNTRIP en la lista y elige «No optimizar» / «Sin restricciones»")
+        toast("Busca NTRIP Tractor en la lista y elige «No optimizar» / «Sin restricciones»")
         try {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (_: Exception) {

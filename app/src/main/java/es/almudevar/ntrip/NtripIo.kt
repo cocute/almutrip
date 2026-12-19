@@ -16,7 +16,7 @@ class HttpHead(val statusLine: String, val headers: Map<String, String>) {
 }
 
 object NtripIo {
-    const val AGENT = "NTRIP AlmuNTRIP/1.0"
+    const val AGENT = "NTRIP NTRIPTractor/1.4"
 
     fun connect(host: String, port: Int): Socket {
         val s = Socket()

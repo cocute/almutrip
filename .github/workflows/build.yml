@@ -38,26 +38,26 @@ jobs:
 
       - name: Preparar archivos
         run: |
-          cp app/build/outputs/apk/release/app-release.apk AlmuNTRIP.apk
-          cp app/build/outputs/bundle/play/app-play.aab AlmuNTRIP-play.aab
+          cp app/build/outputs/apk/release/app-release.apk NTRIP-Tractor.apk
+          cp app/build/outputs/bundle/play/app-play.aab NTRIP-Tractor-play.aab
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AlmuNTRIP
+          name: NTRIP-Tractor
           path: |
-            AlmuNTRIP.apk
-            AlmuNTRIP-play.aab
+            NTRIP-Tractor.apk
+            NTRIP-Tractor-play.aab
 
       - name: Publicar descarga directa
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ultima
-          name: AlmuNTRIP (última compilación)
+          name: NTRIP Tractor (última compilación)
           body: |
             Compilación ${{ github.run_number }} (commit ${{ github.sha }})
-            - AlmuNTRIP.apk → para instalar directamente en el móvil
-            - AlmuNTRIP-play.aab → para subir a Google Play Console
+            - NTRIP-Tractor.apk → para instalar directamente en el móvil
+            - NTRIP-Tractor-play.aab → para subir a Google Play Console
           make_latest: true
           files: |
-            AlmuNTRIP.apk
-            AlmuNTRIP-play.aab
+            NTRIP-Tractor.apk
+            NTRIP-Tractor-play.aab

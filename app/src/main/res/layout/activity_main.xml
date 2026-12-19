@@ -34,17 +34,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="AlmuNTRIP"
+                    android:text="NTRIP Tractor"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:fontFamily="sans-serif"
-                    android:text="por Javier Gracia"
-                    android:textColor="#7EDB8F"
-                    android:textSize="13sp" />
             </LinearLayout>
             <TextView
                 android:id="@+id/txtSubtitle"
@@ -615,17 +607,6 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/txtFooter"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:text="AlmuNTRIP · por Javier Gracia"
-                    android:textColor="#8C968B"
-                    android:textSize="13sp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

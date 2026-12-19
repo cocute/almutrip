@@ -104,13 +104,13 @@ class NtripService : Service() {
         AppState.log("Inicio: ${cfg.host}:${cfg.port}/${cfg.mount}")
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlmuNTRIP::run").apply {
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NTRIPTractor::run").apply {
             setReferenceCounted(false); acquire()
         }
         try {
             val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             @Suppress("DEPRECATION")
-            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "AlmuNTRIP::wifi").apply {
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "NTRIPTractor::wifi").apply {
                 setReferenceCounted(false); acquire()
             }
         } catch (_: Exception) {}
@@ -281,7 +281,7 @@ class NtripService : Service() {
 
     private fun buildNotification(text: String) = NotificationCompat.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_stat)
-        .setContentTitle("AlmuNTRIP")
+        .setContentTitle("NTRIP Tractor")
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

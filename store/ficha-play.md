@@ -1,13 +1,13 @@
-# Ficha de Google Play — AlmuNTRIP (español)
+# Ficha de Google Play — NTRIP Tractor (español)
 
 ## Nombre de la app (máx. 30)
-AlmuNTRIP - Cliente NTRIP RTK
+NTRIP Tractor - Correcciones RTK
 
 ## Descripción breve (máx. 80)
 Correcciones RTK por internet (NTRIP) para tu receptor GPS por USB o Bluetooth
 
 ## Descripción completa (máx. 4000)
-AlmuNTRIP convierte tu móvil o tablet en un cliente NTRIP profesional: recibe las correcciones RTK de un caster por internet (datos móviles o wifi) y las envía a tu receptor GNSS para trabajar con precisión centimétrica en el campo.
+NTRIP Tractor convierte tu móvil o tablet en un cliente NTRIP profesional: recibe las correcciones RTK de un caster por internet (datos móviles o wifi) y las envía a tu receptor GNSS para trabajar con precisión centimétrica en el campo.
 
 Pensada para agricultura de precisión, autoguiado de tractores y topografía, donde la radio no llega bien: zonas con árboles, terreno ondulado o lejos de la base.
 

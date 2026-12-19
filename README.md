@@ -1,4 +1,4 @@
-# AlmuNTRIP — Cliente NTRIP para Android
+# NTRIP Tractor — Cliente NTRIP para Android
 
 Equivalente para Android del NTRIP Client de Lefebure (Windows): descarga correcciones RTK de un caster NTRIP por internet (datos móviles) y las envía al receptor GPS del tractor.
 
@@ -14,7 +14,7 @@ Equivalente para Android del NTRIP Client de Lefebure (Windows): descarga correc
 ## Compilar (GitHub Actions)
 1. Sube esta carpeta a un repositorio de GitHub.
 2. En la pestaña **Actions** se ejecuta «Compilar APK» automáticamente.
-3. Al terminar, descarga el artefacto **AlmuNTRIP-apk** → `AlmuNTRIP.apk`.
+3. Al terminar, descarga el artefacto **NTRIP Tractor-apk** → `NTRIP Tractor.apk`.
 
 El APK va firmado siempre con la misma clave (`app/almuntrip.jks`), así las nuevas versiones se instalan encima sin desinstalar.
 

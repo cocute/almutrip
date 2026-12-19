@@ -1,4 +1,4 @@
-# Cómo publicar AlmuNTRIP en Google Play (paso a paso)
+# Cómo publicar NTRIP Tractor en Google Play (paso a paso)
 
 ## 0. Una sola vez: la clave de subida
 Google Play exige que el .aab vaya firmado con TU clave de subida (te la he dado aparte: `almuntrip-upload.jks` + `CLAVE-SUBIDA-GOOGLE-PLAY.txt`). **Guárdala bien**.
@@ -11,7 +11,7 @@ En GitHub: **cocute/almutrip → Settings → Secrets and variables → Actions 
 | `UPLOAD_STORE_PASSWORD` | la contraseña del .txt |
 | `UPLOAD_KEY_ALIAS` | `upload` |
 
-Después, en la pestaña **Actions → Compilar APK y AAB → Run workflow**. El archivo **AlmuNTRIP-play.aab** de la descarga «ultima» ya saldrá firmado con tu clave.
+Después, en la pestaña **Actions → Compilar APK y AAB → Run workflow**. El archivo **NTRIP-Tractor-play.aab** de la descarga «ultima» ya saldrá firmado con tu clave.
 (El APK para instalar a mano sigue usando la clave de siempre, para que se actualice encima.)
 
 ## 1. Página de privacidad (obligatoria)
@@ -23,8 +23,8 @@ https://play.google.com/console — pago único de 25 $ y verificación de ident
 ⚠ Las cuentas **personales** nuevas deben hacer una **prueba cerrada con al menos 12 testers durante 14 días seguidos** antes de poder publicar en producción. Ve buscando 12-15 personas con cuenta de Google (familia, cooperativa, compañeros…).
 
 ## 3. Crear la app
-- Nombre: **AlmuNTRIP - Cliente NTRIP RTK** · Idioma: español (España) · App · Gratis.
-- Activa **Firma de apps de Google Play** (viene por defecto) y sube el `AlmuNTRIP-play.aab`.
+- Nombre: **NTRIP Tractor - Correcciones RTK** · Idioma: español (España) · App · Gratis.
+- Activa **Firma de apps de Google Play** (viene por defecto) y sube el `NTRIP-Tractor-play.aab`.
 
 ## 4. Ficha de Play Store
 Textos en `store/ficha-play.md`. Imágenes en `store/`: icono 512, gráfico destacado 1024×500 y capturas en `store/capturas/`.
