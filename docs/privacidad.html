@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlmuNTRIP · Política de privacidad</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;padding:28px 20px 60px;line-height:1.6;color:#1c241e;background:#f6f9f6}
+  h1{color:#1b5e20;margin-bottom:4px} h2{color:#1b5e20;margin-top:32px;font-size:1.2em}
+  .sub{color:#5b6b5d;margin-top:0} li{margin:6px 0} code{background:#e6efe7;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<h1>Política de privacidad de AlmuNTRIP</h1>
+<p class="sub">Desarrollador: Javier Gracia · Almudévar (Huesca), España<br>Última actualización: 19 de diciembre de 2026</p>
+
+<p>AlmuNTRIP es una aplicación que recibe correcciones RTK de un servidor NTRIP o TCP elegido por el usuario y las envía a su receptor GPS. Esta política explica qué datos maneja la aplicación.</p>
+
+<h2>Resumen</h2>
+<ul>
+  <li>El desarrollador <strong>no recoge, no almacena y no recibe</strong> ningún dato de los usuarios. La app no tiene servidores propios, ni cuentas, ni publicidad, ni analíticas.</li>
+  <li>Toda la configuración se guarda únicamente en el propio teléfono.</li>
+</ul>
+
+<h2>Datos que la app utiliza</h2>
+<ul>
+  <li><strong>Ubicación.</strong> Si el usuario lo elige, la app envía su posición aproximada en formato NMEA GGA al servidor de correcciones (caster NTRIP) que él mismo ha configurado. Muchas redes de correcciones (VRS) lo necesitan para calcular la corrección adecuada. La posición se obtiene del receptor GPS conectado o del GPS del teléfono. Puede desactivarse eligiendo «No enviar» como origen de la posición.</li>
+  <li><strong>Usuario y contraseña del caster.</strong> Se guardan solo en el teléfono y se envían únicamente al servidor configurado por el usuario, para identificarse en él.</li>
+  <li><strong>Datos del receptor GPS.</strong> Las frases NMEA del receptor se muestran en pantalla y, si el usuario activa la opción, se comparten dentro del propio teléfono (127.0.0.1) con otras apps, por ejemplo de guiado agrícola.</li>
+</ul>
+
+<h2>Terceros</h2>
+<p>Los únicos terceros con los que se comunica la app son los servidores de correcciones que el usuario introduce. El tratamiento que hagan de los datos se rige por las condiciones de cada servicio. El protocolo NTRIP no cifra las comunicaciones.</p>
+
+<h2>Permisos</h2>
+<ul>
+  <li><strong>Ubicación</strong>: para enviar la posición GGA al caster y mostrar la distancia a la base. No se usa la ubicación en segundo plano fuera del servicio de conexión activo iniciado por el usuario.</li>
+  <li><strong>Bluetooth y USB</strong>: para comunicarse con el receptor GPS.</li>
+  <li><strong>Notificaciones y servicio en primer plano</strong>: para mantener la conexión activa con la pantalla apagada, con una notificación visible y un botón para detenerla.</li>
+  <li><strong>Internet</strong>: para conectarse al servidor de correcciones.</li>
+</ul>
+
+<h2>Menores</h2>
+<p>La aplicación está dirigida a profesionales y usuarios adultos de agricultura de precisión y topografía. No está dirigida a menores.</p>
+
+<h2>Borrado de datos</h2>
+<p>Al desinstalar la aplicación se eliminan todos sus datos del teléfono. También pueden borrarse desde Ajustes de Android → Aplicaciones → AlmuNTRIP → Almacenamiento → Borrar datos.</p>
+
+<h2>Contacto</h2>
+<p>Para cualquier duda sobre esta política: <a href="https://github.com/cocute/almutrip/issues">github.com/cocute/almutrip/issues</a></p>
+</body>
+</html>
