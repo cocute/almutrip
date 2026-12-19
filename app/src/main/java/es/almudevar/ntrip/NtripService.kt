@@ -83,25 +83,25 @@ class NtripService : Service() {
         var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         if (hasLocationPermission()) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         try {
-            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"), types)
+            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(tr(R.string.st_starting)), types)
         } catch (e: Exception) {
             // Por si el sistema rechaza el tipo "location": arrancamos solo como dispositivo conectado
             try {
-                ServiceCompat.startForeground(this, NOTIF_ID, buildNotification("Iniciando…"),
+                ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(tr(R.string.st_starting)),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             } catch (e2: Exception) {
-                AppState.log("Android no permite arrancar en segundo plano: abre la app")
+                AppState.log(tr(R.string.log_bg_denied))
                 stopSelf()
                 return START_NOT_STICKY
             }
         }
         Prefs.setWantRunning(this, true)
-        if (intent == null) AppState.log("Android cerró la app: reconectando automáticamente")
+        if (intent == null) AppState.log(tr(R.string.log_restarted))
 
         AppState.resetSession()
         AppState.running = true
         stopping = false
-        AppState.log("Inicio: ${cfg.host}:${cfg.port}/${cfg.mount}")
+        AppState.log(tr(R.string.log_start, "${cfg.host}:${cfg.port}/${cfg.mount}"))
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NTRIPTractor::run").apply {
@@ -128,7 +128,7 @@ class NtripService : Service() {
     /** Al quitar la app de recientes el servicio sigue funcionando. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (AppState.running) AppState.log("App quitada de recientes: la conexión sigue activa")
+        if (AppState.running) AppState.log(tr(R.string.log_task_removed))
     }
 
     override fun onDestroy() {
@@ -151,10 +151,10 @@ class NtripService : Service() {
         wakeLock = null
         try { wifiLock?.release() } catch (_: Exception) {}
         wifiLock = null
-        AppState.casterStatus = "Desconectado"
+        AppState.casterStatus = tr(R.string.disconnected)
         AppState.deviceStatus = "—"
         AppState.rateBps = 0
-        AppState.log("Detenido")
+        AppState.log(tr(R.string.log_stopped))
     }
 
     // ------------------------------------------------------------------ receptor
@@ -163,14 +163,14 @@ class NtripService : Service() {
         return when (cfg.output) {
             Output.USB -> UsbLink(this, cfg.baud, onData)
             Output.BLUETOOTH -> BtLink(this, cfg.btAddress, cfg.btName, onData)
-            Output.TCP -> TcpServerLink(cfg.tcpPort, onData, "Servidor TCP")
+            Output.TCP -> TcpServerLink(cfg.tcpPort, onData, tr(R.string.out_tcp))
             else -> null
         }
     }
 
     private fun startDevice() {
         if (cfg.output == Output.NONE) {
-            AppState.deviceStatus = "Sin receptor (solo monitorizar)"
+            AppState.deviceStatus = tr(R.string.dev_none)
             return
         }
         deviceThread = Thread({
@@ -179,17 +179,19 @@ class NtripService : Service() {
                 val l = makeLink() ?: break
                 link = l
                 try {
-                    AppState.deviceStatus = "Abriendo ${l.label}…"
+                    AppState.deviceOk = false
+                    AppState.deviceStatus = tr(R.string.dev_opening, l.label)
                     l.open()
-                    AppState.deviceStatus = "Conectado: ${l.label}"
-                    AppState.log("Receptor conectado: ${l.label}")
+                    AppState.deviceStatus = tr(R.string.dev_connected, l.label); AppState.deviceOk = true
+                    AppState.log(tr(R.string.log_rx_connected, l.label))
                     lastErr = ""
                     l.readLoop()
                 } catch (e: Exception) {
                     if (!stopping) {
                         val msg = e.message ?: e.javaClass.simpleName
-                        AppState.deviceStatus = "Receptor: $msg"
-                        if (msg != lastErr) AppState.log("Receptor: $msg")
+                        AppState.deviceOk = false
+                        AppState.deviceStatus = tr(R.string.dev_error, msg)
+                        if (msg != lastErr) AppState.log(tr(R.string.dev_error, msg))
                         lastErr = msg
                     }
                 }
@@ -204,7 +206,7 @@ class NtripService : Service() {
         val s = TcpServerLink(cfg.nmeaSharePort, { _, _ -> }, "NMEA")
         share = s
         shareThread = Thread({
-            try { s.open(); AppState.log("Compartiendo NMEA en 127.0.0.1:${cfg.nmeaSharePort}"); s.readLoop() }
+            try { s.open(); AppState.log(tr(R.string.log_sharing, cfg.nmeaSharePort)); s.readLoop() }
             catch (e: Exception) { if (!stopping) AppState.log("NMEA TCP: ${e.message}") }
         }, "nmea-share").also { it.start() }
     }
@@ -239,7 +241,7 @@ class NtripService : Service() {
     @SuppressLint("MissingPermission")
     private fun startPhoneGps() {
         if (!hasLocationPermission()) {
-            AppState.log("Sin permiso de ubicación: no se puede usar el GPS del móvil")
+            AppState.log(tr(R.string.log_no_loc_perm))
             return
         }
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -247,7 +249,7 @@ class NtripService : Service() {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper())
             AppState.phoneLocation = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
         } catch (e: Exception) {
-            AppState.log("GPS del móvil: ${e.message}")
+            AppState.log(tr(R.string.log_phone_gps, e.message ?: ""))
         }
     }
 
@@ -265,7 +267,7 @@ class NtripService : Service() {
     private fun updateNotification() {
         val f = AppState.fix
         val fresh = System.currentTimeMillis() - AppState.fixTime < 5_000
-        val fixTxt = if (f != null && fresh) Nmea.qualityName(f.quality) else "Sin NMEA"
+        val fixTxt = if (f != null && fresh) Nmea.qualityName(f.quality) else tr(R.string.notif_no_nmea)
         val text = "$fixTxt · ${AppState.rateBps} B/s · ${AppState.casterStatus}"
         try {
             getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
@@ -275,7 +277,7 @@ class NtripService : Service() {
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Conexión NTRIP", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.channel_name), NotificationManager.IMPORTANCE_LOW))
         }
     }
 
@@ -292,7 +294,7 @@ class NtripService : Service() {
             PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         )
         .addAction(
-            0, "Detener",
+            0, tr(R.string.stop),
             PendingIntent.getService(
                 this, 1, Intent(this, NtripService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
             )

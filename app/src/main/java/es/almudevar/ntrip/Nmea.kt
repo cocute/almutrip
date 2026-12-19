@@ -74,16 +74,16 @@ object Nmea {
     }
 
     fun qualityName(q: Int): String = when (q) {
-        0 -> "SIN POSICIÓN"
-        1 -> "GPS AUTÓNOMO"
-        2 -> "DGPS"
-        3 -> "PPS"
-        4 -> "RTK FIJO"
-        5 -> "RTK FLOTANTE"
-        6 -> "ESTIMADA"
-        7 -> "MANUAL"
-        8 -> "SIMULACIÓN"
-        else -> "CALIDAD $q"
+        0 -> tr(R.string.q0)
+        1 -> tr(R.string.q1)
+        2 -> tr(R.string.q2)
+        3 -> tr(R.string.q3)
+        4 -> tr(R.string.q4)
+        5 -> tr(R.string.q5)
+        6 -> tr(R.string.q6)
+        7 -> tr(R.string.q7)
+        8 -> tr(R.string.q8)
+        else -> tr(R.string.q_other, q)
     }
 
     /** Junta los bytes del receptor en líneas NMEA, ignorando binario (RTCM, UBX…). */

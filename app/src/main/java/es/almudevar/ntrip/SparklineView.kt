@@ -51,7 +51,7 @@ class SparklineView @JvmOverloads constructor(
         canvas.drawLine(0f, h - 1, w, h - 1, grid)
         var max = values.maxOrNull() ?: 0L
         if (max < 100) max = 100
-        canvas.drawText("máx ${fmt(max)}", 0f, 10f * dp, text)
+        canvas.drawText(tr(R.string.max_fmt, fmt(max)), 0f, 10f * dp, text)
         val step = w / (values.size - 1)
         path.reset(); area.reset()
         for (i in values.indices) {

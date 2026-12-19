@@ -56,7 +56,7 @@ object NtripIo {
     }
 
     fun readHead(ins: InputStream): HttpHead {
-        val status = readLine(ins) ?: throw IOException("El caster cerró la conexión sin responder")
+        val status = readLine(ins) ?: throw IOException(tr(R.string.err_closed_no_reply))
         val headers = HashMap<String, String>()
         // NTRIP 1 ("ICY 200 OK"): los datos empiezan justo después.
         if (status.startsWith("ICY")) return HttpHead(status.trim(), headers)
@@ -116,8 +116,8 @@ object Sourcetable {
             s.getOutputStream().apply { write(NtripIo.request("/", host, port, user, pass, v2)); flush() }
             val ins = s.getInputStream().buffered()
             val head = NtripIo.readHead(ins)
-            if (head.code == 401) throw IOException("Usuario o contraseña incorrectos (401)")
-            if (!head.isSourcetable && head.code != 200) throw IOException("Respuesta: ${head.statusLine}")
+            if (head.code == 401) throw IOException(tr(R.string.err_auth))
+            if (!head.isSourcetable && head.code != 200) throw IOException(tr(R.string.err_response, head.statusLine))
             val body: InputStream = if (head.chunked) ChunkedInputStream(ins) else ins
             val list = ArrayList<MountPoint>()
             while (true) {

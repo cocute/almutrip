@@ -41,13 +41,13 @@ class UsbLink(private val ctx: Context, private val baud: Int, onData: (ByteArra
 
     override fun open() {
         val drv = UsbSerialProber.getDefaultProber().findAllDrivers(usb).firstOrNull()
-            ?: throw IOException("No hay receptor USB conectado (¿cable OTG?)")
+            ?: throw IOException(tr(R.string.err_no_usb))
         deviceName = drv.device.productName ?: drv.javaClass.simpleName.removeSuffix("Driver")
         if (!usb.hasPermission(drv.device)) {
             requestPermission(ctx)
-            throw IOException("Falta permiso USB: acepta el aviso en pantalla")
+            throw IOException(tr(R.string.err_usb_perm))
         }
-        val conn = usb.openDevice(drv.device) ?: throw IOException("No se pudo abrir el dispositivo USB")
+        val conn = usb.openDevice(drv.device) ?: throw IOException(tr(R.string.err_usb_open))
         val p = drv.ports[0]
         p.open(conn)
         p.setParameters(baud, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE)
@@ -69,7 +69,7 @@ class UsbLink(private val ctx: Context, private val baud: Int, onData: (ByteArra
         val p = port ?: return
         if (!isOpen) return
         try { p.write(b.copyOf(len), 1000) } catch (e: IOException) {
-            AppState.log("USB: error al escribir (${e.message})")
+            AppState.log(tr(R.string.log_usb_write, e.message ?: ""))
         }
     }
 
@@ -88,7 +88,7 @@ class UsbLink(private val ctx: Context, private val baud: Int, onData: (ByteArra
             val usb = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
             val drv = UsbSerialProber.getDefaultProber().findAllDrivers(usb).firstOrNull() ?: return null
             val name = drv.device.productName ?: drv.javaClass.simpleName
-            if (usb.hasPermission(drv.device)) return "$name (con permiso)"
+            if (usb.hasPermission(drv.device)) return tr(R.string.usb_with_perm, name)
             val now = System.currentTimeMillis()
             if (now - lastRequest < 15_000) return name
             lastRequest = now
@@ -109,10 +109,10 @@ class BtLink(private val ctx: Context, private val address: String, private val 
     override val label get() = "Bluetooth ${btName.ifEmpty { address }}"
 
     override fun open() {
-        if (address.isEmpty()) throw IOException("Elige un dispositivo Bluetooth")
+        if (address.isEmpty()) throw IOException(tr(R.string.err_no_bt))
         val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
-            ?: throw IOException("Este móvil no tiene Bluetooth")
-        if (!adapter.isEnabled) throw IOException("El Bluetooth está apagado")
+            ?: throw IOException(tr(R.string.no_bt))
+        if (!adapter.isEnabled) throw IOException(tr(R.string.err_bt_off))
         val dev = adapter.getRemoteDevice(address)
         try { adapter.cancelDiscovery() } catch (_: Exception) {}
         var s: BluetoothSocket = dev.createRfcommSocketToServiceRecord(SPP)
@@ -135,7 +135,7 @@ class BtLink(private val ctx: Context, private val address: String, private val 
         val i = ins ?: return
         while (!closed) {
             val n = i.read(buf)
-            if (n < 0) throw IOException("Bluetooth desconectado")
+            if (n < 0) throw IOException(tr(R.string.err_bt_disconnected))
             if (n > 0) onData(buf, n)
         }
     }
@@ -143,7 +143,7 @@ class BtLink(private val ctx: Context, private val address: String, private val 
     override fun write(b: ByteArray, len: Int) {
         val o = out ?: return
         try { o.write(b, 0, len); o.flush() } catch (e: IOException) {
-            AppState.log("Bluetooth: error al escribir (${e.message})")
+            AppState.log(tr(R.string.log_bt_write, e.message ?: ""))
             try { socket?.close() } catch (_: Exception) {}
         }
     }
@@ -167,7 +167,7 @@ class BtLink(private val ctx: Context, private val address: String, private val 
 class TcpServerLink(private val port: Int, onData: (ByteArray, Int) -> Unit, private val what: String = "TCP") : DeviceLink(onData) {
     @Volatile private var server: ServerSocket? = null
     private val clients = CopyOnWriteArrayList<Socket>()
-    override val label get() = "$what :$port (${clients.size} cliente/s)"
+    override val label get() = tr(R.string.tcp_clients, what, port, clients.size)
     val clientCount get() = clients.size
 
     override fun open() {
@@ -184,7 +184,7 @@ class TcpServerLink(private val port: Int, onData: (ByteArray, Int) -> Unit, pri
             val c = ss.accept()
             c.tcpNoDelay = true
             clients.add(c)
-            AppState.log("$what: cliente conectado ${c.inetAddress.hostAddress}")
+            AppState.log(tr(R.string.log_client, what, c.inetAddress.hostAddress ?: ""))
             Thread({
                 val buf = ByteArray(2048)
                 try {

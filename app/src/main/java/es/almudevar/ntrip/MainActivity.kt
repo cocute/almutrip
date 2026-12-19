@@ -34,6 +34,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import java.io.File
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -116,6 +118,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ddBaud: Dropdown
     private lateinit var ddBt: Dropdown
     private lateinit var ddGga: Dropdown
+    private lateinit var ddLang: Dropdown
     private lateinit var edTcpPort: EditText
     private lateinit var edGgaInterval: EditText
     private lateinit var edLat: EditText
@@ -169,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBtRefresh).setOnClickListener { refreshBt(true) }
         findViewById<View>(R.id.btnUsbPerm).setOnClickListener {
             val r = UsbLink.requestPermission(this)
-            toast(r?.let { "Receptor USB: $it" } ?: "No se detecta ningún adaptador USB serie")
+            toast(r?.let { getString(R.string.usb_detected, it) } ?: getString(R.string.usb_none))
         }
         findViewById<View>(R.id.btnHere).setOnClickListener { useCurrentPosition() }
         findViewById<View>(R.id.btnBattery).setOnClickListener { askIgnoreBattery() }
@@ -179,7 +182,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnCopyLog).setOnClickListener {
             getSystemService(ClipboardManager::class.java)
                 .setPrimaryClip(ClipData.newPlainText("NTRIP Tractor", AppState.logText()))
-            toast("Registro copiado")
+            toast(getString(R.string.log_copied))
         }
         findViewById<View>(R.id.btnClearLog).setOnClickListener { AppState.clearLog(); lastLog = "x" }
         chkShare.setOnCheckedChangeListener { _, _ -> updateVisibility() }
@@ -194,7 +197,7 @@ class MainActivity : AppCompatActivity() {
         // Si Android cerró la app estando conectada, volvemos a conectar
         val cfg = Prefs.load(this)
         if (!AppState.running && Prefs.wantRunning(this) && cfg.autoRestart) {
-            AppState.log("Reanudando la conexión anterior")
+            AppState.log(getString(R.string.log_resuming))
             NtripService.start(this)
         }
     }
@@ -239,8 +242,8 @@ class MainActivity : AppCompatActivity() {
     private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) try {
             contentResolver.openOutputStream(uri)?.use { it.write(Backup.toJson(this).toByteArray()) }
-            toast("Copia guardada")
-        } catch (e: Exception) { toast("No se pudo guardar: ${e.message}") }
+            toast(getString(R.string.backup_saved))
+        } catch (e: Exception) { toast(getString(R.string.backup_save_error, e.message ?: "")) }
     }
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -255,13 +258,13 @@ class MainActivity : AppCompatActivity() {
         saveCurrentSettings()
         val n = ServerStore.load(this).size
         MaterialAlertDialogBuilder(this)
-            .setTitle("Copia de seguridad")
-            .setMessage("Guarda tus $n servidor(es) y todos los ajustes en un archivo para pasarlos a otro móvil o recuperarlos al reinstalar.\n\nOjo: el archivo incluye las contraseñas de los casters; envíalo solo a ti mismo.")
-            .setPositiveButton("Guardar en archivo") { _, _ -> exportLauncher.launch(Backup.fileName()) }
-            .setNeutralButton("Cargar copia") { _, _ ->
+            .setTitle(R.string.backup_title)
+            .setMessage(getString(R.string.backup_msg, n))
+            .setPositiveButton(R.string.backup_save_file) { _, _ -> exportLauncher.launch(Backup.fileName()) }
+            .setNeutralButton(R.string.backup_load) { _, _ ->
                 importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             }
-            .setNegativeButton("Enviar…") { _, _ -> shareBackup() }
+            .setNegativeButton(R.string.backup_send) { _, _ -> shareBackup() }
             .show()
     }
 
@@ -274,26 +277,26 @@ class MainActivity : AppCompatActivity() {
             val send = Intent(Intent.ACTION_SEND)
                 .setType("application/json")
                 .putExtra(Intent.EXTRA_STREAM, uri)
-                .putExtra(Intent.EXTRA_SUBJECT, "Copia de NTRIP Tractor")
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.backup_subject))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(Intent.createChooser(send, "Enviar copia de NTRIP Tractor"))
-        } catch (e: Exception) { toast("No se pudo preparar la copia: ${e.message}") }
+            startActivity(Intent.createChooser(send, getString(R.string.backup_subject)))
+        } catch (e: Exception) { toast(getString(R.string.backup_share_error, e.message ?: "")) }
     }
 
     private fun importFrom(uri: Uri) {
         try {
             val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                ?: throw IllegalArgumentException("No se pudo leer el archivo")
-            if (AppState.running) { toast("Desconecta antes de cargar una copia"); return }
+                ?: throw IllegalArgumentException(getString(R.string.backup_read_error))
+            if (AppState.running) { toast(getString(R.string.backup_disconnect_first)); return }
             val n = Backup.fromJson(this, text)
             loadConfig(Prefs.load(this))
             MaterialAlertDialogBuilder(this)
-                .setTitle("Copia cargada")
-                .setMessage("Se han cargado $n servidor(es) y los ajustes.")
+                .setTitle(R.string.backup_loaded_title)
+                .setMessage(getString(R.string.backup_loaded_msg, n))
                 .setPositiveButton("Aceptar", null)
                 .show()
         } catch (e: Exception) {
-            toast(e.message ?: "No se pudo cargar la copia")
+            toast(e.message ?: getString(R.string.backup_load_error))
         }
     }
 
@@ -303,10 +306,10 @@ class MainActivity : AppCompatActivity() {
         val uri = i.data ?: return
         i.action = null
         MaterialAlertDialogBuilder(this)
-            .setTitle("Cargar copia de seguridad")
-            .setMessage("¿Cargar los servidores y ajustes de este archivo? Los servidores con el mismo nombre se sustituirán.")
-            .setPositiveButton("Cargar") { _, _ -> importFrom(uri) }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(R.string.backup_open_title)
+            .setMessage(R.string.backup_open_msg)
+            .setPositiveButton(R.string.btn_load) { _, _ -> importFrom(uri) }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -319,13 +322,9 @@ class MainActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setIcon(R.mipmap.ic_launcher)
             .setTitle("NTRIP Tractor")
-            .setMessage(
-                "Versión ${appVersion()}\n\n" +
-                "Cliente NTRIP para recibir correcciones RTK por internet y enviarlas a tu receptor GPS por USB, Bluetooth o TCP.\n\n" +
-                "Desarrollada por Javier Gracia Boné\nAlmudévar (Huesca)"
-            )
-            .setPositiveButton("Cerrar", null)
-            .setNeutralButton("Privacidad") { _, _ ->
+            .setMessage(getString(R.string.about_msg, appVersion()))
+            .setPositiveButton(R.string.close, null)
+            .setNeutralButton(R.string.privacy) { _, _ ->
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } catch (_: Exception) {}
             }
             .show()
@@ -386,6 +385,7 @@ class MainActivity : AppCompatActivity() {
         ddBaud = Dropdown(findViewById(R.id.ddBaud))
         ddBt = Dropdown(findViewById(R.id.ddBt))
         ddGga = Dropdown(findViewById(R.id.ddGga))
+        ddLang = Dropdown(findViewById(R.id.ddLang))
         edTcpPort = findViewById(R.id.edTcpPort)
         edGgaInterval = findViewById(R.id.edGgaInterval)
         edLat = findViewById(R.id.edLat)
@@ -460,12 +460,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupDropdowns() {
-        ddProtocol.setItems(listOf("NTRIP 1.0 (la más compatible)", "NTRIP 2.0", "TCP directo (dirección y puerto)"))
-        ddFormat.setItems(RtcmFormat.names)
-        ddGga.setItems(listOf("Del receptor (NMEA)", "GPS del móvil", "Posición fija manual", "No enviar"))
-        ddOutput.setItems(listOf("USB (cable OTG)", "Bluetooth (SPP)", "Servidor TCP local", "Ninguno (solo monitorizar)"))
-        ddBaud.setItems(bauds.map { "$it baudios" })
-        ddBt.setItems(listOf("(pulsa Buscar)"))
+        ddProtocol.setItems(listOf(getString(R.string.proto_ntrip1), "NTRIP 2.0", getString(R.string.proto_tcp)))
+        ddFormat.setItems(RtcmFormat.names())
+        ddGga.setItems(listOf(getString(R.string.gga_receiver), getString(R.string.gga_phone), getString(R.string.gga_manual), getString(R.string.gga_none)))
+        ddOutput.setItems(listOf(getString(R.string.out_usb), "Bluetooth (SPP)", getString(R.string.out_tcp), getString(R.string.out_none)))
+        ddBaud.setItems(bauds.map { getString(R.string.baud_fmt, it) })
+        ddBt.setItems(listOf(getString(R.string.bt_press_search)))
+        // Idioma de la app
+        val langTags = listOf("", "es", "en", "fr", "pt", "it", "de", "hi", "zh", "ar", "ru", "ja")
+        ddLang.setItems(listOf(getString(R.string.lang_auto), "Español", "English", "Français", "Português", "Italiano",
+            "Deutsch", "हिन्दी", "中文", "العربية", "Русский", "日本語"))
+        val cur = AppCompatDelegate.getApplicationLocales()[0]?.language ?: ""
+        ddLang.index = langTags.indexOf(cur).coerceAtLeast(0)
+        ddLang.onChange = { pos ->
+            saveCurrentSettings()
+            AppCompatDelegate.setApplicationLocales(
+                if (pos == 0) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(langTags[pos])
+            )
+        }
         ddProtocol.onChange = { updateVisibility() }
         ddGga.onChange = { pos -> updateVisibility(); if (pos == GgaSource.PHONE) askLocation() }
         ddOutput.onChange = { pos -> updateVisibility(); if (pos == Output.BLUETOOTH) refreshBt(false) }
@@ -554,16 +566,16 @@ class MainActivity : AppCompatActivity() {
             autoRestart = chkAutoStart.isChecked,
         )
         if (validate) {
-            val err = when {
-                c.host.isEmpty() -> "Falta la dirección del servidor"
-                c.protocol != Protocol.TCP && c.mount.isEmpty() -> "Falta el punto de montaje (pulsa «Buscar»)"
-                c.output == Output.BLUETOOTH && c.btAddress.isEmpty() -> "Elige el dispositivo Bluetooth"
-                c.ggaSource == GgaSource.MANUAL && c.manualLat == 0.0 && c.manualLon == 0.0 -> "Pon la latitud y longitud"
+            val err: Pair<Int, Int>? = when {
+                c.host.isEmpty() -> R.string.err_no_host to R.id.nav_server
+                c.protocol != Protocol.TCP && c.mount.isEmpty() -> R.string.err_no_mount to R.id.nav_server
+                c.output == Output.BLUETOOTH && c.btAddress.isEmpty() -> R.string.err_no_bt to R.id.nav_receiver
+                c.ggaSource == GgaSource.MANUAL && c.manualLat == 0.0 && c.manualLon == 0.0 -> R.string.err_no_latlon to R.id.nav_receiver
                 else -> null
             }
             if (err != null) {
-                toast(err)
-                val page = if (err.contains("servidor") || err.contains("montaje")) R.id.nav_server else R.id.nav_receiver
+                toast(getString(err.first))
+                val page = err.second
                 findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = page
                 return null
             }
@@ -572,7 +584,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggle() {
-        if (demoRunning) { toast("Modo demostración"); return }
+        if (demoRunning) { toast(getString(R.string.demo_mode)); return }
         if (AppState.running) {
             NtripService.stop(this)
             return
@@ -587,10 +599,10 @@ class MainActivity : AppCompatActivity() {
         if (!isIgnoringBattery() && !Prefs.batteryAsked(this)) {
             Prefs.setBatteryAsked(this)
             MaterialAlertDialogBuilder(this)
-                .setTitle("Que no se corte en segundo plano")
-                .setMessage("Para que Android no cierre la conexión con la pantalla apagada o usando otras apps, permite que NTRIP Tractor funcione sin restricciones de batería.")
-                .setPositiveButton("Permitir") { _, _ -> askIgnoreBattery() }
-                .setNegativeButton("Ahora no", null)
+                .setTitle(R.string.battery_dialog_title)
+                .setMessage(R.string.battery_dialog_msg)
+                .setPositiveButton(R.string.allow) { _, _ -> askIgnoreBattery() }
+                .setNegativeButton(R.string.not_now, null)
                 .show()
         }
     }
@@ -601,10 +613,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun askIgnoreBattery() {
         if (isIgnoringBattery()) {
-            toast("Ya está sin restricciones de batería")
+            toast(getString(R.string.battery_already))
             return
         }
-        toast("Busca NTRIP Tractor en la lista y elige «No optimizar» / «Sin restricciones»")
+        toast(getString(R.string.battery_hint))
         try {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (_: Exception) {
@@ -615,9 +627,9 @@ class MainActivity : AppCompatActivity() {
     private fun refreshBatteryText() {
         val ok = isIgnoringBattery()
         txtBattery.text = if (ok)
-            "✓ Sin restricciones de batería. La conexión sigue activa con la pantalla apagada y aunque cierres la app de recientes; solo se detiene con Desconectar."
+            getString(R.string.battery_ok)
         else
-            "⚠ Android puede cortar la conexión en segundo plano. Pulsa el botón y elige «Permitir» o «Sin restricciones»."
+            getString(R.string.battery_warn)
         txtBattery.setTextColor(if (ok) Color.parseColor("#9BF8AA") else Color.parseColor("#FFB74D"))
         findViewById<View>(R.id.btnBattery).visibility = if (ok) View.GONE else View.VISIBLE
     }
@@ -625,9 +637,9 @@ class MainActivity : AppCompatActivity() {
     // ================================================================== puntos de montaje
     private fun showMountpoints() {
         val c = readConfig() ?: return
-        if (c.host.isEmpty()) { toast("Escribe primero la dirección del servidor"); return }
-        if (c.protocol == Protocol.TCP) { toast("Un servidor TCP directo no tiene lista de puntos de montaje"); return }
-        toast("Descargando lista de ${c.host}…")
+        if (c.host.isEmpty()) { toast(getString(R.string.err_write_host_first)); return }
+        if (c.protocol == Protocol.TCP) { toast(getString(R.string.tcp_no_list)); return }
+        toast(getString(R.string.downloading_list, c.host))
         Thread {
             try {
                 val list = Sourcetable.fetch(c.host, c.port, c.user, c.pass, c.protocol == Protocol.NTRIP2)
@@ -637,13 +649,13 @@ class MainActivity : AppCompatActivity() {
                 } else list.sortedBy { it.name }
                 runOnUiThread { mountDialog(sorted, here) }
             } catch (e: Exception) {
-                runOnUiThread { toast("Error: ${e.message ?: e.javaClass.simpleName}") }
+                runOnUiThread { toast(getString(R.string.error_fmt, e.message ?: e.javaClass.simpleName)) }
             }
         }.start()
     }
 
     private fun mountDialog(list: List<MountPoint>, here: Pair<Double, Double>?) {
-        if (list.isEmpty()) { toast("El servidor no devolvió ningún punto de montaje"); return }
+        if (list.isEmpty()) { toast(getString(R.string.no_mounts)); return }
         val labels = list.map { m ->
             val dist = if (here != null && (m.lat != 0.0 || m.lon != 0.0))
                 String.format(Locale.US, "  ·  %.1f km", Rtcm3.distanceKm(here.first, here.second, m.lat, m.lon)) else ""
@@ -651,7 +663,7 @@ class MainActivity : AppCompatActivity() {
             "${m.name}$dist\n$extra"
         }.toTypedArray()
         MaterialAlertDialogBuilder(this)
-            .setTitle("Puntos de montaje (${list.size})")
+            .setTitle(getString(R.string.mounts_title, list.size))
             .setItems(labels) { _, i ->
                 edMount.setText(list[i].name)
                 val f = RtcmFormat.fromText(list[i].format)
@@ -659,11 +671,11 @@ class MainActivity : AppCompatActivity() {
                 if (list[i].needsGga && ddGga.index == GgaSource.NONE) {
                     ddGga.index = GgaSource.RECEIVER
                     updateVisibility()
-                    toast("Este punto (red/VRS) necesita que se envíe la posición GGA")
+                    toast(getString(R.string.mount_needs_gga))
                 }
                 updateProfileSummary()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -694,7 +706,7 @@ class MainActivity : AppCompatActivity() {
         val p: Pair<Double, Double>? = if (f != null && f.quality > 0) f.lat to f.lon else {
             AppState.phoneLocation?.let { it.latitude to it.longitude } ?: lastKnown()
         }
-        if (p == null) { toast("Aún no hay posición disponible"); return }
+        if (p == null) { toast(getString(R.string.no_position)); return }
         edLat.setText(String.format(Locale.US, "%.8f", p.first))
         edLon.setText(String.format(Locale.US, "%.8f", p.second))
     }
@@ -704,25 +716,25 @@ class MainActivity : AppCompatActivity() {
     private fun refreshBt(userAsked: Boolean) {
         if (!hasPerm(btPerm())) { askBt(); return }
         val bta = getSystemService(BluetoothManager::class.java)?.adapter
-        if (bta == null) { toast("Este móvil no tiene Bluetooth"); return }
-        if (!bta.isEnabled) { if (userAsked) toast("Enciende el Bluetooth"); return }
+        if (bta == null) { toast(getString(R.string.no_bt)); return }
+        if (!bta.isEnabled) { if (userAsked) toast(getString(R.string.bt_off)); return }
         val current = btDevices.getOrNull(ddBt.index)?.second ?: savedBtAddress
         btDevices = bta.bondedDevices.map { (it.name ?: it.address) to it.address }.sortedBy { it.first }
         if (btDevices.isEmpty()) {
-            if (userAsked) toast("No hay dispositivos emparejados. Empareja el receptor en Ajustes > Bluetooth")
-            ddBt.setItems(listOf("(ninguno emparejado)"))
+            if (userAsked) toast(getString(R.string.bt_none_paired_toast))
+            ddBt.setItems(listOf(getString(R.string.bt_none_paired)))
             return
         }
         ddBt.setItems(btDevices.map { "${it.first}  (${it.second})" })
         val idx = btDevices.indexOfFirst { it.second == current }
         ddBt.index = if (idx >= 0) idx else 0
-        if (userAsked) toast("${btDevices.size} dispositivo(s) emparejado(s)")
+        if (userAsked) toast(getString(R.string.bt_found, btDevices.size))
     }
 
     // ================================================================== gestor de servidores
     private fun setProfileName(name: String) {
         currentProfile = name
-        txtProfile.text = if (name.isEmpty()) "Servidor sin guardar" else name
+        txtProfile.text = if (name.isEmpty()) getString(R.string.server_unsaved) else name
         updateProfileSummary()
     }
 
@@ -730,9 +742,9 @@ class MainActivity : AppCompatActivity() {
         if (!::txtProfileSummary.isInitialized) return
         val c = readConfig() ?: return
         val p = ServerProfile(currentProfile, c.host, c.port, c.user, c.pass, c.mount, c.protocol, c.rtcmFormat)
-        val sum = if (c.host.isEmpty()) "Rellena los datos de conexión" else p.summary()
+        val sum = if (c.host.isEmpty()) getString(R.string.fill_conn_data) else p.summary()
         txtProfileSummary.text = sum
-        txtSubtitle.text = if (currentProfile.isNotEmpty()) currentProfile else if (c.host.isNotEmpty()) sum else "Cliente de correcciones RTK"
+        txtSubtitle.text = if (currentProfile.isNotEmpty()) currentProfile else if (c.host.isNotEmpty()) sum else getString(R.string.subtitle_default)
     }
 
     private fun currentAsProfile(name: String): ServerProfile? {
@@ -751,8 +763,8 @@ class MainActivity : AppCompatActivity() {
         setProfileName(p.name)
         readConfig()?.let { Prefs.save(this, it) }
         updateVisibility()
-        if (AppState.running) toast("Cargado «${p.name}». Desconecta y vuelve a conectar para usarlo")
-        else toast("Servidor «${p.name}» seleccionado")
+        if (AppState.running) toast(getString(R.string.profile_loaded_reconnect, p.name))
+        else toast(getString(R.string.profile_selected, p.name))
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -767,7 +779,7 @@ class MainActivity : AppCompatActivity() {
 
         if (list.isEmpty()) {
             box.addView(TextView(this).apply {
-                text = "Todavía no hay servidores guardados.\n\nRellena los datos en la pestaña Servidor y pulsa «Guardar» para añadirlo aquí."
+                text = getString(R.string.servers_empty)
                 setTextColor(Color.parseColor("#B4BDB3")); textSize = 15f
                 setPadding(dp(8), dp(12), dp(8), dp(12))
             })
@@ -814,16 +826,16 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, dp(2), 0, 0)
             })
             val tags = ArrayList<String>()
-            tags.add(when (p.protocol) { Protocol.NTRIP2 -> "NTRIP 2.0"; Protocol.TCP -> "TCP directo"; else -> "NTRIP 1.0" })
-            if (p.rtcmFormat != RtcmFormat.AUTO) tags.add(RtcmFormat.names[p.rtcmFormat])
-            if (p.user.isNotEmpty()) tags.add("usuario ${p.user}")
+            tags.add(when (p.protocol) { Protocol.NTRIP2 -> "NTRIP 2.0"; Protocol.TCP -> getString(R.string.tag_tcp_direct); else -> "NTRIP 1.0" })
+            if (p.rtcmFormat != RtcmFormat.AUTO) tags.add(RtcmFormat.names()[p.rtcmFormat])
+            if (p.user.isNotEmpty()) tags.add(getString(R.string.tag_user, p.user))
             col.addView(TextView(this).apply {
                 text = tags.joinToString("  ·  ")
                 setTextColor(Color.parseColor("#8C968B")); textSize = 12.5f
                 setPadding(0, dp(2), 0, 0)
             })
             if (active) col.addView(TextView(this).apply {
-                text = "EN USO"
+                text = getString(R.string.in_use)
                 setTextColor(Color.parseColor("#7EDB8F")); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
                 letterSpacing = 0.1f
                 setPadding(0, dp(4), 0, 0)
@@ -843,7 +855,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (list.isNotEmpty()) box.addView(TextView(this).apply {
-            text = "Toca un servidor para usarlo · ⋮ para editarlo"
+            text = getString(R.string.servers_hint)
             setTextColor(Color.parseColor("#8C968B")); textSize = 12f
             gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, 0)
@@ -851,10 +863,10 @@ class MainActivity : AppCompatActivity() {
 
         val scroll = ScrollView(this).apply { addView(box) }
         dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(if (list.isEmpty()) "Mis servidores" else "Mis servidores (${list.size})")
+            .setTitle(if (list.isEmpty()) getString(R.string.card_my_servers) else getString(R.string.my_servers_n, list.size))
             .setView(scroll)
-            .setPositiveButton("Guardar el actual") { _, _ -> askSaveServer("") }
-            .setNegativeButton("Cerrar", null)
+            .setPositiveButton(R.string.save_current) { _, _ -> askSaveServer("") }
+            .setNegativeButton(R.string.close, null)
             .show()
         openDialog = dialog
     }
@@ -862,47 +874,47 @@ class MainActivity : AppCompatActivity() {
     private fun serverOptions(p: ServerProfile) {
         MaterialAlertDialogBuilder(this)
             .setTitle(p.name)
-            .setItems(arrayOf("Usar este servidor", "Sobrescribir con los datos actuales", "Cambiar nombre", "Duplicar", "Borrar")) { _, which ->
+            .setItems(arrayOf(getString(R.string.srv_use), getString(R.string.srv_overwrite), getString(R.string.srv_rename), getString(R.string.srv_duplicate), getString(R.string.srv_delete))) { _, which ->
                 when (which) {
                     0 -> applyProfile(p)
-                    1 -> currentAsProfile(p.name)?.let { ServerStore.upsert(this, it); setProfileName(p.name); toast("«${p.name}» actualizado") }
-                    2 -> askName("Nuevo nombre", p.name) { n ->
+                    1 -> currentAsProfile(p.name)?.let { ServerStore.upsert(this, it); setProfileName(p.name); toast(getString(R.string.srv_updated, p.name)) }
+                    2 -> askName(getString(R.string.new_name), p.name) { n ->
                         ServerStore.delete(this, p.name)
                         ServerStore.upsert(this, p.copy(name = n))
                         if (currentProfile == p.name) setProfileName(n)
                     }
-                    3 -> askName("Nombre de la copia", p.name + " (copia)") { n -> ServerStore.upsert(this, p.copy(name = n)) }
+                    3 -> askName(getString(R.string.copy_name), getString(R.string.copy_suffix, p.name)) { n -> ServerStore.upsert(this, p.copy(name = n)) }
                     4 -> MaterialAlertDialogBuilder(this)
-                        .setMessage("¿Borrar «${p.name}» de la lista?")
-                        .setPositiveButton("Borrar") { _, _ ->
+                        .setMessage(getString(R.string.delete_confirm, p.name))
+                        .setPositiveButton(R.string.srv_delete) { _, _ ->
                             ServerStore.delete(this, p.name)
                             if (currentProfile == p.name) setProfileName("")
                         }
-                        .setNegativeButton("Cancelar", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show()
                 }
             }
-            .setNegativeButton("Volver") { _, _ -> showServerManager() }
+            .setNegativeButton(R.string.back) { _, _ -> showServerManager() }
             .show()
     }
 
     private fun askSaveServer(suggested: String) {
         val c = readConfig() ?: return
-        if (c.host.isEmpty()) { toast("Escribe primero la dirección del servidor"); return }
+        if (c.host.isEmpty()) { toast(getString(R.string.err_write_host_first)); return }
         val def = suggested.ifEmpty { if (c.protocol == Protocol.TCP || c.mount.isEmpty()) c.host else c.mount }
-        askName("Nombre del servidor", def) { n ->
+        askName(getString(R.string.server_name), def) { n ->
             val exists = ServerStore.load(this).any { it.name.equals(n, ignoreCase = true) && it.name != currentProfile }
             val save = {
                 currentAsProfile(n)?.let { ServerStore.upsert(this, it) }
                 setProfileName(n)
                 readConfig()?.let { Prefs.save(this, it) }
-                toast("Guardado «$n»")
+                toast(getString(R.string.saved_name, n))
             }
             if (exists) {
                 MaterialAlertDialogBuilder(this)
-                    .setMessage("Ya hay un servidor llamado «$n». ¿Sustituirlo?")
-                    .setPositiveButton("Sustituir") { _, _ -> save() }
-                    .setNegativeButton("Cancelar", null)
+                    .setMessage(getString(R.string.replace_confirm, n))
+                    .setPositiveButton(R.string.replace) { _, _ -> save() }
+                    .setNegativeButton(R.string.cancel, null)
                     .show()
             } else save()
         }
@@ -920,11 +932,11 @@ class MainActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setView(box)
-            .setPositiveButton("Aceptar") { _, _ ->
+            .setPositiveButton(R.string.ok) { _, _ ->
                 val n = ed.text.toString().trim()
-                if (n.isEmpty()) toast("El nombre no puede estar vacío") else onOk(n)
+                if (n.isEmpty()) toast(getString(R.string.name_empty)) else onOk(n)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -952,22 +964,22 @@ class MainActivity : AppCompatActivity() {
 
         // Botón y chip superior
         if (running) {
-            btnStart.text = "Desconectar"
+            btnStart.text = getString(R.string.btn_disconnect)
             btnStart.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#3A2424"))
             btnStart.setTextColor(Color.parseColor("#FFB4AB"))
             btnStart.iconTint = ColorStateList.valueOf(Color.parseColor("#FFB4AB"))
         } else {
-            btnStart.text = "Conectar"
+            btnStart.text = getString(R.string.btn_connect)
             btnStart.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7EDB8F"))
             btnStart.setTextColor(Color.parseColor("#00391A"))
             btnStart.iconTint = ColorStateList.valueOf(Color.parseColor("#00391A"))
         }
         val (stateTxt, stateCol) = when {
-            !running -> "Parado" to grey
-            connected && now - AppState.lastDataTime < 10_000 -> "Recibiendo" to green
-            connected -> "Sin datos" to amber
-            AppState.casterStatus.startsWith("Error") -> "Error" to red
-            else -> "Conectando" to amber
+            !running -> getString(R.string.st_stopped) to grey
+            connected && now - AppState.lastDataTime < 10_000 -> getString(R.string.st_receiving) to green
+            connected -> getString(R.string.st_no_data) to amber
+            AppState.casterError -> getString(R.string.st_error) to red
+            else -> getString(R.string.st_connecting) to amber
         }
         txtState.text = stateTxt
         tint(dotState, stateCol)
@@ -988,15 +1000,15 @@ class MainActivity : AppCompatActivity() {
             heroCard.setCardBackgroundColor(Color.parseColor("#2B332D"))
             tileSats.text = "—"; tileHdop.text = "—"; tileAge.text = "—"
             if (!running) {
-                txtFix.text = "PARADO"; txtFixDetail.text = "Pulsa Conectar para empezar"
+                txtFix.text = getString(R.string.fix_stopped); txtFixDetail.text = getString(R.string.fix_press_connect)
             } else if (ddOutput.index == Output.NONE) {
-                txtFix.text = "MONITOR"; txtFixDetail.text = "Recibiendo correcciones sin receptor"
+                txtFix.text = getString(R.string.fix_monitor); txtFixDetail.text = getString(R.string.fix_monitor_detail)
             } else {
-                txtFix.text = "SIN NMEA"
+                txtFix.text = getString(R.string.fix_no_nmea)
                 val ph = AppState.phoneLocation
                 txtFixDetail.text = if (ph != null)
-                    String.format(Locale.US, "El receptor no envía posición · GPS móvil ±%.0f m", ph.accuracy)
-                else "Esperando la posición del receptor"
+                    getString(R.string.fix_no_nmea_phone, String.format(Locale.US, "%.0f", ph.accuracy))
+                else getString(R.string.fix_waiting)
             }
         }
 
@@ -1004,7 +1016,7 @@ class MainActivity : AppCompatActivity() {
         val base = AppState.basePos
         val pos = if (f != null && fresh && f.quality > 0) f.lat to f.lon
                   else AppState.phoneLocation?.let { it.latitude to it.longitude }
-        tileBaseLabel.text = if (AppState.baseId >= 0) "Base ${AppState.baseId}" else "Distancia a base"
+        tileBaseLabel.text = if (AppState.baseId >= 0) getString(R.string.base_n, AppState.baseId) else getString(R.string.tile_base)
         tileBase.text = when {
             base != null && pos != null -> String.format(Locale.US, "%.1f km", Rtcm3.distanceKm(pos.first, pos.second, base[0], base[1]))
             base != null -> "—"
@@ -1012,25 +1024,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Conexión
-        txtCaster.text = AppState.casterStatus
+        txtCaster.text = AppState.casterStatus.ifEmpty { getString(R.string.disconnected) }
         tint(dotCaster, when {
             !running -> grey
             connected -> green
-            AppState.casterStatus.startsWith("Error") -> red
+            AppState.casterError -> red
             else -> amber
         })
         txtDevice.text = AppState.deviceStatus
         tint(dotDevice, when {
             !running || ddOutput.index == Output.NONE -> grey
-            AppState.deviceStatus.startsWith("Conectado") -> if (fresh) green else amber
+            AppState.deviceOk -> if (fresh) green else amber
             else -> red
         })
         val ggaSrc = ddGga.index
         txtGga.text = when {
-            ggaSrc == GgaSource.NONE -> "No se envía"
-            !running -> listOf("Del receptor", "GPS del móvil", "Posición manual", "")[ggaSrc]
-            AppState.lastGgaSentTime > 0 -> "${AppState.ggaSent.get()} enviadas · última hace ${(now - AppState.lastGgaSentTime) / 1000} s"
-            else -> "Esperando posición…"
+            ggaSrc == GgaSource.NONE -> getString(R.string.gga_not_sent)
+            !running -> listOf(getString(R.string.gga_short_receiver), getString(R.string.gga_phone), getString(R.string.gga_short_manual), "")[ggaSrc]
+            AppState.lastGgaSentTime > 0 -> getString(R.string.gga_sent_fmt, AppState.ggaSent.get(), ((now - AppState.lastGgaSentTime) / 1000).toInt())
+            else -> getString(R.string.waiting_position)
         }
         tint(dotGga, when {
             !running || ggaSrc == GgaSource.NONE -> grey
@@ -1042,12 +1054,12 @@ class MainActivity : AppCompatActivity() {
         txtUptime.text = if (connected) fmtDur(now - AppState.connectedSince) else "—"
         val extra = ArrayList<String>()
         if (running) {
-            extra.add("Reconexiones: ${AppState.reconnects.get()}")
+            extra.add(getString(R.string.reconnects_fmt, AppState.reconnects.get()))
             if (AppState.lastDataTime > 0) {
                 val ago = (now - AppState.lastDataTime) / 1000
-                if (ago >= 3) extra.add("último dato hace $ago s")
+                if (ago >= 3) extra.add(getString(R.string.last_data_fmt, ago.toInt()))
             }
-            if (AppState.badFrames > 0) extra.add("tramas erróneas: ${AppState.badFrames}")
+            if (AppState.badFrames > 0) extra.add(getString(R.string.bad_frames_fmt, AppState.badFrames))
         }
         txtExtra.text = extra.joinToString("  ·  ")
         spark.update()
@@ -1055,12 +1067,13 @@ class MainActivity : AppCompatActivity() {
         // Formato RTCM
         val det = AppState.detectedFormat()
         val want = ddFormat.index
+        val names = RtcmFormat.names()
         txtFormat.text = when {
-            !running -> "Formato esperado: ${RtcmFormat.names[want]}"
-            det == null -> "Detectando formato…"
+            !running -> getString(R.string.fmt_expected, names[want])
+            det == null -> getString(R.string.fmt_detecting)
             want != RtcmFormat.AUTO && want != det && !(want >= RtcmFormat.V30 && det >= RtcmFormat.V30 && det > want) ->
-                "⚠ Llega ${RtcmFormat.names[det]}, esperabas ${RtcmFormat.names[want]}"
-            else -> "✓ ${RtcmFormat.names[det]}"
+                getString(R.string.fmt_mismatch, names[det], names[want])
+            else -> "✓ " + names[det]
         }
         txtFormat.setTextColor(when {
             txtFormat.text.startsWith("⚠") -> amber
@@ -1069,13 +1082,13 @@ class MainActivity : AppCompatActivity() {
         })
 
         val r = AppState.rtcm.entries.sortedBy { it.key }
-        txtRtcm.text = if (r.isEmpty()) "Sin datos todavía" else r.joinToString("\n") { (type, st) ->
+        txtRtcm.text = if (r.isEmpty()) getString(R.string.no_data_yet) else r.joinToString("\n") { (type, st) ->
             val ago = (now - st.last) / 1000
             String.format(Locale.US, "%-5d %-20s %6d  %3ds", type, Rtcm3.name(type), st.count, ago)
         }
 
         val log = AppState.logText()
-        if (log != lastLog) { txtLog.text = log.ifEmpty { "(vacío)" }; lastLog = log }
+        if (log != lastLog) { txtLog.text = log.ifEmpty { getString(R.string.log_empty) }; lastLog = log }
     }
 
     private fun readIntervalSec() = (edGgaInterval.text.toString().toIntOrNull() ?: 10).coerceIn(1, 600)

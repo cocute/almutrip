@@ -20,10 +20,10 @@ object Demo {
         autoReconnect = true, keepScreenOn = true, autoRestart = true,
     )
 
-    val servers = listOf(
+    val servers get() = listOf(
         ServerProfile("Base Almudévar", "caster.ejemplo.com", 2101, "javier", "x", "ALMU00", Protocol.NTRIP1, RtcmFormat.V32),
-        ServerProfile("Red regional VRS", "red.ejemplo.es", 2102, "javier", "x", "VRS_RTCM31", Protocol.NTRIP2, RtcmFormat.V31),
-        ServerProfile("Base propia (TCP)", "192.168.1.50", 5000, "", "", "", Protocol.TCP, RtcmFormat.AUTO),
+        ServerProfile(tr(R.string.demo_network), "red.ejemplo.es", 2102, "javier", "x", "VRS_RTCM31", Protocol.NTRIP2, RtcmFormat.V31),
+        ServerProfile(tr(R.string.demo_own), "192.168.1.50", 5000, "", "", "", Protocol.TCP, RtcmFormat.AUTO),
     )
 
     private var t = 0
@@ -34,8 +34,8 @@ object Demo {
         AppState.running = true
         val now = System.currentTimeMillis()
         AppState.connectedSince = now - (47 * 60 + 12) * 1000L
-        AppState.casterStatus = "Conectado · ALMU00"
-        AppState.deviceStatus = "Conectado: u-blox GNSS receiver @ 115200"
+        AppState.casterStatus = tr(R.string.st_connected, "ALMU00")
+        AppState.deviceStatus = tr(R.string.dev_connected, "u-blox GNSS receiver @ 115200"); AppState.deviceOk = true
         AppState.basePos = doubleArrayOf(42.0811, -0.5318, 418.0)
         AppState.baseId = 2741
         AppState.bytesIn.set(3_120_000)
@@ -44,12 +44,12 @@ object Demo {
         for (i in 0 until AppState.rateHistory.size) AppState.pushRate(rate(i))
         AppState.clearLog()
         listOf(
-            "Inicio: caster.ejemplo.com:2101/ALMU00",
-            "Receptor conectado: u-blox GNSS receiver @ 115200",
-            "Conectado a caster.ejemplo.com:2101/ALMU00 (ICY 200 OK)",
-            "Estación base 2741: 42.081100, -0.531800",
-            "Compartiendo NMEA en 127.0.0.1:9999",
-            "NMEA: cliente conectado 127.0.0.1",
+            tr(R.string.log_start, "caster.ejemplo.com:2101/ALMU00"),
+            tr(R.string.log_rx_connected, "u-blox GNSS receiver @ 115200"),
+            tr(R.string.log_connected_to, "caster.ejemplo.com:2101/ALMU00 (ICY 200 OK)"),
+            tr(R.string.log_base, 2741, "42.081100, -0.531800"),
+            tr(R.string.log_sharing, 9999),
+            tr(R.string.log_client, "NMEA", "127.0.0.1"),
         ).forEach { AppState.log(it) }
         tick()
     }

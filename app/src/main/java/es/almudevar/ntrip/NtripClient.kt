@@ -37,29 +37,29 @@ class NtripClient(
             } catch (e: Exception) {
                 if (!stopped) {
                     val msg = when (e) {
-                        is java.net.SocketTimeoutException -> "Sin datos del caster (tiempo agotado)"
-                        is java.net.UnknownHostException -> "No se encuentra el servidor ${cfg.host} (¿hay internet?)"
-                        is java.net.ConnectException -> "No se pudo conectar a ${cfg.host}:${cfg.port}"
+                        is java.net.SocketTimeoutException -> tr(R.string.err_timeout)
+                        is java.net.UnknownHostException -> tr(R.string.err_unknown_host, cfg.host)
+                        is java.net.ConnectException -> tr(R.string.err_connect, "${cfg.host}:${cfg.port}")
                         else -> e.message ?: e.javaClass.simpleName
                     }
                     AppState.log("Caster: $msg")
-                    AppState.casterStatus = "Error: $msg"
+                    AppState.casterStatus = tr(R.string.error_fmt, msg); AppState.casterError = true
                 }
             }
             if (stopped || !cfg.autoReconnect) break
             // si la sesión duró más de 1 min, reiniciamos la espera
             if (AppState.lastDataTime > 0 && System.currentTimeMillis() - AppState.lastDataTime < 5_000) delay = 2_000L
             AppState.reconnects.incrementAndGet()
-            AppState.casterStatus = "Reconectando en ${delay / 1000} s…"
+            AppState.casterStatus = tr(R.string.st_reconnecting, (delay / 1000).toInt())
             try { Thread.sleep(delay) } catch (_: InterruptedException) { break }
             delay = minOf(delay * 2, 30_000L)
         }
         AppState.connectedSince = 0
-        if (stopped || !cfg.autoReconnect) AppState.casterStatus = "Desconectado"
+        if (stopped || !cfg.autoReconnect) AppState.casterStatus = tr(R.string.disconnected)
     }
 
     private fun session() {
-        AppState.casterStatus = "Conectando a ${cfg.host}:${cfg.port}…"
+        AppState.casterStatus = tr(R.string.st_connecting_to, "${cfg.host}:${cfg.port}")
         val s = NtripIo.connect(cfg.host, cfg.port)
         socket = s
         var ggaThread: Thread? = null
@@ -70,7 +70,7 @@ class NtripClient(
             if (cfg.protocol == Protocol.TCP) {
                 // Servidor TCP directo: solo dirección y puerto, los datos llegan sin cabecera
                 body = ins
-                AppState.log("Conectado por TCP directo a ${cfg.host}:${cfg.port}")
+                AppState.log(tr(R.string.log_tcp_direct, "${cfg.host}:${cfg.port}"))
             } else {
                 val path = "/" + cfg.mount.trim().removePrefix("/")
                 out.write(NtripIo.request(path, cfg.host, cfg.port, cfg.user, cfg.pass, cfg.protocol == Protocol.NTRIP2))
@@ -78,19 +78,20 @@ class NtripClient(
 
                 val head = NtripIo.readHead(ins)
                 when {
-                    head.isSourcetable -> throw IOException("El punto de montaje '${cfg.mount}' no existe")
-                    head.code == 401 -> throw IOException("Usuario o contraseña incorrectos (401)")
-                    head.code == 403 -> throw IOException("Acceso denegado (403)")
-                    head.code == 404 -> throw IOException("Punto de montaje no encontrado (404)")
-                    head.code != 200 -> throw IOException("Respuesta del caster: ${head.statusLine}")
+                    head.isSourcetable -> throw IOException(tr(R.string.err_mount_missing, cfg.mount))
+                    head.code == 401 -> throw IOException(tr(R.string.err_auth))
+                    head.code == 403 -> throw IOException(tr(R.string.err_forbidden))
+                    head.code == 404 -> throw IOException(tr(R.string.err_not_found))
+                    head.code != 200 -> throw IOException(tr(R.string.err_response, head.statusLine))
                 }
                 body = if (head.chunked) ChunkedInputStream(ins) else ins
-                AppState.log("Conectado a ${cfg.host}:${cfg.port}/${cfg.mount} (${head.statusLine})")
+                AppState.log(tr(R.string.log_connected_to, "${cfg.host}:${cfg.port}/${cfg.mount} (${head.statusLine})"))
             }
 
             s.soTimeout = 30_000 // si en 30 s no llega nada, reconectamos
             AppState.connectedSince = System.currentTimeMillis()
-            AppState.casterStatus = if (cfg.protocol == Protocol.TCP) "Conectado · TCP ${cfg.host}:${cfg.port}" else "Conectado · ${cfg.mount}"
+            AppState.casterError = false
+            AppState.casterStatus = tr(R.string.st_connected, if (cfg.protocol == Protocol.TCP) "TCP ${cfg.host}:${cfg.port}" else cfg.mount)
 
             if (cfg.ggaSource != GgaSource.NONE) {
                 ggaThread = Thread({ ggaLoop(out) }, "ntrip-gga").also { it.start() }
@@ -99,7 +100,7 @@ class NtripClient(
             val buf = ByteArray(4096)
             while (!stopped) {
                 val n = body.read(buf)
-                if (n < 0) throw IOException("El caster cerró la conexión")
+                if (n < 0) throw IOException(tr(R.string.err_closed))
                 if (n > 0) {
                     AppState.onData(n)
                     parser.feed(buf, n)
@@ -121,7 +122,7 @@ class NtripClient(
             while (!stopped && !Thread.currentThread().isInterrupted) {
                 val g = ggaProvider()
                 if (g == null) {
-                    if (!warned) { AppState.log("Esperando posición para enviar GGA…"); warned = true }
+                    if (!warned) { AppState.log(tr(R.string.log_waiting_gga)); warned = true }
                     Thread.sleep(1_000)
                     continue
                 }
@@ -135,7 +136,7 @@ class NtripClient(
             }
         } catch (_: InterruptedException) {
         } catch (e: IOException) {
-            if (!stopped) AppState.log("Error enviando GGA: ${e.message}")
+            if (!stopped) AppState.log(tr(R.string.log_gga_error, e.message ?: ""))
         }
     }
 }

@@ -18,11 +18,11 @@ data class ServerProfile(
     fun summary(): String {
         val type = when (protocol) {
             Protocol.NTRIP2 -> "NTRIP 2.0"
-            Protocol.TCP -> "TCP"
+            Protocol.TCP -> tr(R.string.tag_tcp_direct)
             else -> "NTRIP 1.0"
         }
         val mp = if (protocol == Protocol.TCP || mount.isEmpty()) "" else "/$mount"
-        val fmt = if (rtcmFormat == RtcmFormat.AUTO) "" else " · " + RtcmFormat.names[rtcmFormat]
+        val fmt = if (rtcmFormat == RtcmFormat.AUTO) "" else " · " + RtcmFormat.names()[rtcmFormat]
         return "$type · $host:$port$mp$fmt"
     }
 

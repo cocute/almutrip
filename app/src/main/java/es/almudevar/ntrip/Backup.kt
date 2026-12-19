@@ -40,10 +40,10 @@ object Backup {
     /** Devuelve el número de servidores importados. */
     fun fromJson(ctx: Context, text: String): Int {
         val o = try { JSONObject(text) } catch (e: Exception) {
-            throw IllegalArgumentException("El archivo no es una copia de NTRIP Tractor")
+            throw IllegalArgumentException(tr(R.string.err_not_backup))
         }
         val arr = o.optJSONArray("servidores")
-            ?: throw IllegalArgumentException("El archivo no es una copia de NTRIP Tractor")
+            ?: throw IllegalArgumentException(tr(R.string.err_not_backup))
         var n = 0
         for (i in 0 until arr.length()) {
             val p = ServerProfile.fromJson(arr.getJSONObject(i))

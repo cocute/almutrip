@@ -12,7 +12,7 @@ object Protocol { const val NTRIP1 = 0; const val NTRIP2 = 1; const val TCP = 2 
 /** Formato RTCM esperado (solo informativo: los datos se pasan tal cual al receptor). */
 object RtcmFormat {
     const val AUTO = 0; const val V2 = 1; const val V30 = 2; const val V31 = 3; const val V32 = 4
-    val names = listOf("Automático", "RTCM 2.x", "RTCM 3.0", "RTCM 3.1", "RTCM 3.2 / 3.3 (MSM)")
+    fun names() = listOf(tr(R.string.fmt_auto), "RTCM 2.x", "RTCM 3.0", "RTCM 3.1", "RTCM 3.2 / 3.3 (MSM)")
 
     /** Intenta deducir el formato del texto de la tabla del caster ("RTCM 3.1", "RTCM3.2"…). */
     fun fromText(t: String): Int {

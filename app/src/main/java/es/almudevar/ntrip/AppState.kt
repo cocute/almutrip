@@ -13,7 +13,9 @@ class RtcmStat(@Volatile var count: Int = 0, @Volatile var last: Long = 0L)
 /** Estado compartido entre el servicio y la pantalla. */
 object AppState {
     @Volatile var running = false
-    @Volatile var casterStatus = "Desconectado"
+    @Volatile var casterStatus = ""
+    @Volatile var casterError = false
+    @Volatile var deviceOk = false
     @Volatile var deviceStatus = "—"
 
     val bytesIn = AtomicLong()
@@ -99,7 +101,7 @@ object AppState {
         st.last = System.currentTimeMillis()
         if (type == 1005 || type == 1006) {
             Rtcm3.decodeStation(payload)?.let { (id, llh) ->
-                if (baseId != id) log("Estación base $id: %.6f, %.6f".format(Locale.US, llh[0], llh[1]))
+                if (baseId != id) log(tr(R.string.log_base, id, "%.6f, %.6f".format(Locale.US, llh[0], llh[1])))
                 baseId = id
                 basePos = llh
             }
@@ -114,5 +116,6 @@ object AppState {
         basePos = null; baseId = -1
         fix = null; fixTime = 0; receiverGga = null
         deviceStatus = "—"
+        casterError = false; deviceOk = false
     }
 }

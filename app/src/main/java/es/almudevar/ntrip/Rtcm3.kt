@@ -117,25 +117,25 @@ object Rtcm3 {
     }
 
     fun name(type: Int): String = when (type) {
-        1001, 1002, 1003, 1004 -> "GPS L1/L2 clásico"
-        1005 -> "Posición base"
-        1006 -> "Posición base + antena"
-        1007, 1008 -> "Antena"
-        1009, 1010, 1011, 1012 -> "GLONASS clásico"
-        1013 -> "Parámetros sistema"
-        1019 -> "Efemérides GPS"
-        1020 -> "Efemérides GLONASS"
-        1033 -> "Receptor y antena"
-        1042 -> "Efemérides BeiDou"
-        1045, 1046 -> "Efemérides Galileo"
+        1001, 1002, 1003, 1004 -> tr(R.string.rt_gps_legacy)
+        1005 -> tr(R.string.rt_base)
+        1006 -> tr(R.string.rt_base_ant)
+        1007, 1008 -> tr(R.string.rt_antenna)
+        1009, 1010, 1011, 1012 -> tr(R.string.rt_glo_legacy)
+        1013 -> tr(R.string.rt_sysparams)
+        1019 -> tr(R.string.rt_eph_gps)
+        1020 -> tr(R.string.rt_eph_glo)
+        1033 -> tr(R.string.rt_rx_ant)
+        1042 -> tr(R.string.rt_eph_bds)
+        1045, 1046 -> tr(R.string.rt_eph_gal)
         in 1071..1077 -> "GPS MSM${type - 1070}"
         in 1081..1087 -> "GLONASS MSM${type - 1080}"
         in 1091..1097 -> "Galileo MSM${type - 1090}"
         in 1101..1107 -> "SBAS MSM${type - 1100}"
         in 1111..1117 -> "QZSS MSM${type - 1110}"
         in 1121..1127 -> "BeiDou MSM${type - 1120}"
-        1230 -> "Sesgos GLONASS"
-        in 4000..4095 -> "Propietario"
+        1230 -> tr(R.string.rt_glo_bias)
+        in 4000..4095 -> tr(R.string.rt_proprietary)
         else -> ""
     }
 }

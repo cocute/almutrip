@@ -44,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Cliente de correcciones RTK"
+                android:text="@string/subtitle_default"
                 android:textColor="#B4BDB3"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -69,7 +69,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:fontFamily="sans-serif-medium"
-                android:text="Parado"
+                android:text="@string/st_stopped"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -119,7 +119,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.12"
-                            android:text="CALIDAD DE POSICIÓN"
+                            android:text="@string/fix_label"
                             android:textColor="#CCFFFFFF"
                             android:textSize="12sp" />
                         <TextView
@@ -129,7 +129,7 @@
                             android:layout_marginTop="6dp"
                             android:fontFamily="sans-serif-black"
                             android:gravity="center"
-                            android:text="PARADO"
+                            android:text="@string/fix_stopped"
                             android:textColor="#FFFFFF"
                             android:textSize="38sp" />
                         <TextView
@@ -138,7 +138,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:gravity="center"
-                            android:text="Pulsa Conectar para empezar"
+                            android:text="@string/fix_press_connect"
                             android:textColor="#E6FFFFFF"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -150,7 +150,7 @@
                     android:layout_height="68dp"
                     android:layout_marginTop="14dp"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Conectar"
+                    android:text="@string/btn_connect"
                     android:textSize="19sp"
                     app:cornerRadius="34dp"
                     app:icon="@drawable/ic_power"
@@ -172,7 +172,7 @@
                         android:background="@drawable/tile_bg"
                         android:orientation="vertical"
                         android:padding="16dp">
-                        <TextView style="@style/TileLabel" android:text="Satélites" />
+                        <TextView style="@style/TileLabel" android:text="@string/tile_sats" />
                         <TextView android:id="@+id/tileSats" style="@style/TileValue" android:text="—" />
                     </LinearLayout>
                     <LinearLayout
@@ -200,7 +200,7 @@
                         android:background="@drawable/tile_bg"
                         android:orientation="vertical"
                         android:padding="16dp">
-                        <TextView style="@style/TileLabel" android:text="Edad corrección" />
+                        <TextView style="@style/TileLabel" android:text="@string/tile_age" />
                         <TextView android:id="@+id/tileAge" style="@style/TileValue" android:text="—" />
                     </LinearLayout>
                     <LinearLayout
@@ -211,7 +211,7 @@
                         android:background="@drawable/tile_bg"
                         android:orientation="vertical"
                         android:padding="16dp">
-                        <TextView android:id="@+id/tileBaseLabel" style="@style/TileLabel" android:text="Distancia a base" />
+                        <TextView android:id="@+id/tileBaseLabel" style="@style/TileLabel" android:text="@string/tile_base" />
                         <TextView android:id="@+id/tileBase" style="@style/TileValue" android:text="—" />
                     </LinearLayout>
                 </LinearLayout>
@@ -222,23 +222,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Conexión" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_connection" />
 
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                             <View android:id="@+id/dotCaster" android:layout_width="10dp" android:layout_height="10dp" android:layout_marginEnd="10dp" android:background="@drawable/dot" />
-                            <TextView style="@style/RowLabel" android:text="Servidor" />
+                            <TextView style="@style/RowLabel" android:text="@string/nav_server" />
                         </LinearLayout>
                         <TextView android:id="@+id/txtCaster" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginBottom="10dp" android:textColor="#FFFFFF" android:textSize="14sp" />
 
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                             <View android:id="@+id/dotDevice" android:layout_width="10dp" android:layout_height="10dp" android:layout_marginEnd="10dp" android:background="@drawable/dot" />
-                            <TextView style="@style/RowLabel" android:text="Receptor" />
+                            <TextView style="@style/RowLabel" android:text="@string/nav_receiver" />
                         </LinearLayout>
                         <TextView android:id="@+id/txtDevice" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginBottom="10dp" android:textColor="#FFFFFF" android:textSize="14sp" />
 
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                             <View android:id="@+id/dotGga" android:layout_width="10dp" android:layout_height="10dp" android:layout_marginEnd="10dp" android:background="@drawable/dot" />
-                            <TextView style="@style/RowLabel" android:text="Posición enviada (GGA)" />
+                            <TextView style="@style/RowLabel" android:text="@string/row_gga" />
                         </LinearLayout>
                         <TextView android:id="@+id/txtGga" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp" android:textColor="#FFFFFF" android:textSize="14sp" />
 
@@ -246,15 +246,15 @@
 
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                                <TextView style="@style/TileLabel" android:text="Velocidad" />
+                                <TextView style="@style/TileLabel" android:text="@string/lbl_speed" />
                                 <TextView android:id="@+id/txtRate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="0 B/s" android:textColor="#FFFFFF" android:textSize="17sp" />
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                                <TextView style="@style/TileLabel" android:text="Recibido" />
+                                <TextView style="@style/TileLabel" android:text="@string/lbl_received" />
                                 <TextView android:id="@+id/txtBytes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="0 B" android:textColor="#FFFFFF" android:textSize="17sp" />
                             </LinearLayout>
                             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                                <TextView style="@style/TileLabel" android:text="Conectado" />
+                                <TextView style="@style/TileLabel" android:text="@string/lbl_connected" />
                                 <TextView android:id="@+id/txtUptime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="—" android:textColor="#FFFFFF" android:textSize="17sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -281,7 +281,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Correcciones RTCM" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_rtcm" />
                         <TextView
                             android:id="@+id/txtFormat"
                             android:layout_width="match_parent"
@@ -296,7 +296,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
                             android:lineSpacingExtra="3dp"
-                            android:text="Sin datos todavía"
+                            android:text="@string/no_data_yet"
                             android:textColor="#D0D6CF"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -325,13 +325,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Mis servidores" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_my_servers" />
                         <TextView
                             android:id="@+id/txtProfile"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
-                            android:text="(servidor sin guardar)"
+                            android:text="@string/server_unsaved"
                             android:textColor="#FFFFFF"
                             android:textSize="18sp" />
                         <TextView
@@ -351,7 +351,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1.3"
-                                android:text="Lista"
+                                android:text="@string/btn_list"
                                 app:icon="@drawable/ic_list" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnSaveServer"
@@ -360,7 +360,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:text="Guardar" />
+                                android:text="@string/btn_save" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnNewServer"
                                 style="@style/Widget.Material3.Button.OutlinedButton"
@@ -368,7 +368,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:text="Nuevo" />
+                                android:text="@string/btn_new" />
                         </LinearLayout>
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnBackup"
@@ -376,7 +376,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Copia de seguridad (guardar / cargar)" />
+                            android:text="@string/btn_backup" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -385,17 +385,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Conexión al servidor" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_server_conn" />
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="Tipo de servidor">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="@string/hint_server_type">
                             <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddProtocol" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Dirección (host o IP)">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_host">
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/edHost" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textUri" android:singleLine="true" />
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Puerto">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_port">
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/edPort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:singleLine="true" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -404,11 +404,11 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Usuario">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_user">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edUser" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
 
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Contraseña" app:endIconMode="password_toggle">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_pass" app:endIconMode="password_toggle">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edPass" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
 
@@ -417,7 +417,7 @@
                                 android:layout_height="wrap_content"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
-                                <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:layout_width="0dp" android:layout_weight="1" android:hint="Punto de montaje">
+                                <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:layout_width="0dp" android:layout_weight="1" android:hint="@string/hint_mount">
                                     <com.google.android.material.textfield.TextInputEditText android:id="@+id/edMount" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:singleLine="true" />
                                 </com.google.android.material.textfield.TextInputLayout>
                                 <com.google.android.material.button.MaterialButton
@@ -427,11 +427,11 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
                                     android:layout_marginTop="4dp"
-                                    android:text="Buscar" />
+                                    android:text="@string/btn_search" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="Formato de correcciones (RTCM)">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="@string/hint_format">
                             <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddFormat" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -439,7 +439,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Los cambios se aplican al volver a conectar."
+                            android:text="@string/changes_on_reconnect"
                             android:textColor="#8C968B"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -468,9 +468,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Receptor GPS" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_receiver" />
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="Conexión con el receptor">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="@string/hint_receiver_conn">
                             <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddOutput" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -479,7 +479,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="Velocidad (baudios)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="@string/hint_baud">
                                 <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddBaud" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                             </com.google.android.material.textfield.TextInputLayout>
                             <com.google.android.material.button.MaterialButton
@@ -488,7 +488,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Detectar receptor USB" />
+                                android:text="@string/btn_detect_usb" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -497,7 +497,7 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:layout_width="0dp" android:layout_weight="1" android:hint="Dispositivo Bluetooth">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:layout_width="0dp" android:layout_weight="1" android:hint="@string/hint_bt_device">
                                 <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddBt" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                             </com.google.android.material.textfield.TextInputLayout>
                             <com.google.android.material.button.MaterialButton
@@ -507,7 +507,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:layout_marginTop="4dp"
-                                android:text="Buscar" />
+                                android:text="@string/btn_search" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -515,7 +515,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Puerto TCP local (127.0.0.1)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_tcp_port">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edTcpPort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
@@ -527,9 +527,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Posición enviada al servidor (GGA)" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_gga" />
 
-                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="Origen de la posición">
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:hint="@string/hint_gga_source">
                             <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddGga" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -538,7 +538,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Enviar cada (segundos)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_gga_interval">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edGgaInterval" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
@@ -548,10 +548,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Latitud (grados decimales)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_lat">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edLat" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberSigned|numberDecimal" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Longitud (oeste en negativo)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_lon">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edLon" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberSigned|numberDecimal" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
                             <com.google.android.material.button.MaterialButton
@@ -560,7 +560,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Usar mi posición actual" />
+                                android:text="@string/btn_use_position" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -570,22 +570,26 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Opciones" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_options" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkReconnect" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="Reconectar automáticamente" />
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkAutoStart" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="Volver a conectar si Android cierra la app" />
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkScreen" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="Mantener pantalla encendida" />
-                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkShare" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="Compartir NMEA por TCP (app de guiado)" />
+                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkReconnect" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_reconnect" />
+                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkAutoStart" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_autorestart" />
+                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkScreen" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_screen" />
+                        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkShare" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_share" />
 
                         <LinearLayout
                             android:id="@+id/rowShare"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
-                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="Puerto NMEA (127.0.0.1)">
+                            <com.google.android.material.textfield.TextInputLayout style="@style/Input" android:hint="@string/hint_share_port">
                                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/edSharePort" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:singleLine="true" />
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:layout_marginTop="12dp" android:hint="@string/lang_title">
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddLang" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
+                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -594,7 +598,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-                        <TextView style="@style/CardTitle" android:text="Funcionamiento en segundo plano" />
+                        <TextView style="@style/CardTitle" android:text="@string/card_background" />
                         <TextView
                             android:id="@+id/txtBattery"
                             android:layout_width="match_parent"
@@ -607,13 +611,13 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Quitar restricción de batería" />
+                            android:text="@string/btn_battery" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnAppSettings"
                             style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Ajustes de la app en Android" />
+                            android:text="@string/btn_app_settings" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -641,7 +645,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Copiar" />
+                    android:text="@string/btn_copy" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClearLog"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -649,7 +653,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="Borrar" />
+                    android:text="@string/btn_clear" />
             </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
