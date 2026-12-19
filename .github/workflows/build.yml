@@ -48,6 +48,12 @@ jobs:
             NTRIP-Tractor.apk
             NTRIP-Tractor-play.aab
 
+      - name: Quitar archivos antiguos de la descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in AlmuNTRIP.apk AlmuNTRIP-play.aab; do gh release delete-asset ultima "$f" -y -R ${{ github.repository }} || true; done
+
       - name: Publicar descarga directa
         uses: softprops/action-gh-release@v2
         with:
