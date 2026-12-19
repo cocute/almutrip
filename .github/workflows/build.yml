@@ -41,6 +41,14 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk NTRIP-Tractor.apk
           cp app/build/outputs/bundle/play/app-play.aab NTRIP-Tractor-play.aab
 
+      - name: Guardar el AAB en la rama aab-build (para firmarlo fuera)
+        run: |
+          mkdir -p /tmp/aab && cp NTRIP-Tractor-play.aab /tmp/aab/ && cd /tmp/aab
+          git init -q && git checkout -q -b aab-build
+          echo "Compilación ${{ github.run_number }} · ${{ github.sha }}" > INFO.txt
+          git add . && git -c user.name=actions -c user.email=actions@github.com commit -qm "AAB ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" aab-build
+
       - uses: actions/upload-artifact@v4
         with:
           name: NTRIP-Tractor
