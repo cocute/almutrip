@@ -51,6 +51,7 @@ class NtripService : Service() {
     private var lastBytes = 0L
     private var tickCount = 0
     private var lastNotifText = ""
+    private var lastRoverSeen = 0L
 
     private val nmea = Nmea.LineAssembler { onNmeaLine(it) }
 
@@ -100,6 +101,7 @@ class NtripService : Service() {
         if (intent == null) AppState.log(tr(R.string.log_restarted))
 
         AppState.resetSession()
+        lastRoverSeen = System.currentTimeMillis()
         AppState.running = true
         stopping = false
         AppState.log(tr(R.string.log_start, "${cfg.host}:${cfg.port}/${cfg.mount}"))
@@ -268,9 +270,31 @@ class NtripService : Service() {
             val b = AppState.bytesIn.get()
             AppState.pushRate(b - lastBytes)
             lastBytes = b
-            if (tickCount++ % 5 == 0) updateNotification()
+            if (tickCount++ % 10 == 0) updateNotification()
+            checkAutoStop()
             handler.postDelayed(this, 1000)
         }
+    }
+
+    /** ¿Hay algún receptor (rover) conectado ahora mismo? */
+    private fun roverConnected(): Boolean {
+        val l = link ?: return false
+        return if (l is TcpServerLink) l.clientCount > 0 else AppState.deviceOk
+    }
+
+    /** Auto-apagado: si pasa el tiempo configurado sin receptor, desconecta y cierra la app. */
+    private fun checkAutoStop() {
+        val now = System.currentTimeMillis()
+        if (roverConnected()) { lastRoverSeen = now; return }
+        val limitMin = cfg.autoStopMin
+        if (limitMin <= 0 || now - lastRoverSeen < limitMin * 60_000L) return
+        val t = if (limitMin >= 60) "${limitMin / 60} h" else "$limitMin min"
+        AppState.log(tr(R.string.log_autostop, t))
+        Prefs.setWantRunning(this, false)
+        shutdown()
+        AppState.closeListener?.invoke()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun updateNotification() {

@@ -13,6 +13,8 @@ class RtcmStat(@Volatile var count: Int = 0, @Volatile var last: Long = 0L)
 /** Estado compartido entre el servicio y la pantalla. */
 object AppState {
     @Volatile var running = false
+    /** La pantalla abierta se registra aquí para que el auto-apagado pueda cerrarla. */
+    @Volatile var closeListener: (() -> Unit)? = null
     @Volatile var casterStatus = ""
     @Volatile var casterError = false
     @Volatile var deviceOk = false

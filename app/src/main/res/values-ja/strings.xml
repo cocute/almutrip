@@ -248,4 +248,7 @@
     <string name="rt_proprietary">独自形式</string>
     <string name="demo_network">地域VRSネットワーク</string>
     <string name="demo_own">自前の基地局 (TCP)</string>
+    <string name="opt_autostop">受信機が接続されない状態が続いたら切断して終了</string>
+    <string name="autostop_never">しない</string>
+    <string name="log_autostop">%1$s 受信機が未接続のため切断して終了します</string>
 </resources>

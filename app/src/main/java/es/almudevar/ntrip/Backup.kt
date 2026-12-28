@@ -27,6 +27,7 @@ object Backup {
             .put("nmeaShare", c.nmeaShare).put("nmeaSharePort", c.nmeaSharePort)
             .put("autoReconnect", c.autoReconnect).put("keepScreenOn", c.keepScreenOn)
             .put("autoRestart", c.autoRestart)
+            .put("autoStopMin", c.autoStopMin)
         return JSONObject()
             .put("app", "NTRIP Tractor")
             .put("formato", 1)
@@ -66,6 +67,7 @@ object Backup {
                 autoReconnect = a.optBoolean("autoReconnect", c.autoReconnect),
                 keepScreenOn = a.optBoolean("keepScreenOn", c.keepScreenOn),
                 autoRestart = a.optBoolean("autoRestart", c.autoRestart),
+                autoStopMin = a.optInt("autoStopMin", c.autoStopMin),
             )
         }
         o.optJSONObject("conexionActual")?.let { j ->

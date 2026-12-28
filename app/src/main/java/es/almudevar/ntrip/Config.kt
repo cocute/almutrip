@@ -52,6 +52,8 @@ data class Config(
     val autoReconnect: Boolean = true,
     val keepScreenOn: Boolean = true,
     val autoRestart: Boolean = true,
+    /** Minutos sin receptor conectado antes de desconectar y cerrar (0 = nunca). */
+    val autoStopMin: Int = 0,
 )
 
 object Prefs {
@@ -83,6 +85,7 @@ object Prefs {
             autoReconnect = p.getBoolean("autoReconnect", d.autoReconnect),
             keepScreenOn = p.getBoolean("keepScreenOn", d.keepScreenOn),
             autoRestart = p.getBoolean("autoRestart", d.autoRestart),
+            autoStopMin = p.getInt("autoStopMin", d.autoStopMin),
         )
     }
 
@@ -110,6 +113,7 @@ object Prefs {
             .putBoolean("autoReconnect", c.autoReconnect)
             .putBoolean("keepScreenOn", c.keepScreenOn)
             .putBoolean("autoRestart", c.autoRestart)
+            .putInt("autoStopMin", c.autoStopMin)
             .apply()
     }
 

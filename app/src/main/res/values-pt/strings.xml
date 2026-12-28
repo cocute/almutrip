@@ -248,4 +248,7 @@
     <string name="rt_proprietary">Proprietário</string>
     <string name="demo_network">Rede regional VRS</string>
     <string name="demo_own">Base própria (TCP)</string>
+    <string name="opt_autostop">Desligar e fechar se não houver recetor ligado durante</string>
+    <string name="autostop_never">Nunca</string>
+    <string name="log_autostop">Sem recetor ligado há %1$s: a desligar e fechar</string>
 </resources>

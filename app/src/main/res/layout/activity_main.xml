@@ -574,6 +574,9 @@
 
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkReconnect" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_reconnect" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkAutoStart" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_autorestart" />
+                        <com.google.android.material.textfield.TextInputLayout style="@style/Drop" android:layout_marginBottom="6dp" android:hint="@string/opt_autostop">
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView android:id="@+id/ddAutoStop" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="none" />
+                        </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkScreen" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_screen" />
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/chkShare" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/opt_share" />
 

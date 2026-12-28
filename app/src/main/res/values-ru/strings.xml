@@ -248,4 +248,7 @@
     <string name="rt_proprietary">Фирменный</string>
     <string name="demo_network">Региональная сеть VRS</string>
     <string name="demo_own">Своя база (TCP)</string>
+    <string name="opt_autostop">Отключить и закрыть, если приёмник не подключён в течение</string>
+    <string name="autostop_never">Никогда</string>
+    <string name="log_autostop">Приёмник не подключён уже %1$s: отключение и закрытие</string>
 </resources>

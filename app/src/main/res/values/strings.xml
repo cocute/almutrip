@@ -249,4 +249,7 @@
     <string name="rt_proprietary">Proprietary</string>
     <string name="demo_network">Regional VRS network</string>
     <string name="demo_own">My own base (TCP)</string>
+    <string name="opt_autostop">Disconnect and close if no receiver is connected for</string>
+    <string name="autostop_never">Never</string>
+    <string name="log_autostop">No receiver connected for %1$s: disconnecting and closing</string>
 </resources>

@@ -119,6 +119,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ddBt: Dropdown
     private lateinit var ddGga: Dropdown
     private lateinit var ddLang: Dropdown
+    private lateinit var ddAutoStop: Dropdown
+    private val autoStopMins = listOf(0, 30, 60, 120, 240, 480)
     private lateinit var edTcpPort: EditText
     private lateinit var edGgaInterval: EditText
     private lateinit var edLat: EditText
@@ -195,6 +197,9 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.titleBox).setOnClickListener { showAbout() }
 
+        closeListener = { finishAndRemoveTask() }
+        AppState.closeListener = closeListener
+
         if (handleDemo(intent)) return
         handleOpenFile(intent)
         askBasicPermissions()
@@ -205,6 +210,13 @@ class MainActivity : AppCompatActivity() {
             AppState.log(getString(R.string.log_resuming))
             NtripService.start(this)
         }
+    }
+
+    private var closeListener: (() -> Unit)? = null
+
+    override fun onDestroy() {
+        if (AppState.closeListener === closeListener) AppState.closeListener = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -399,6 +411,7 @@ class MainActivity : AppCompatActivity() {
         ddBt = Dropdown(findViewById(R.id.ddBt))
         ddGga = Dropdown(findViewById(R.id.ddGga))
         ddLang = Dropdown(findViewById(R.id.ddLang))
+        ddAutoStop = Dropdown(findViewById(R.id.ddAutoStop))
         edTcpPort = findViewById(R.id.edTcpPort)
         edGgaInterval = findViewById(R.id.edGgaInterval)
         edLat = findViewById(R.id.edLat)
@@ -479,6 +492,9 @@ class MainActivity : AppCompatActivity() {
         ddOutput.setItems(listOf(getString(R.string.out_usb), "Bluetooth (SPP)", getString(R.string.out_tcp), getString(R.string.out_none)))
         ddBaud.setItems(bauds.map { getString(R.string.baud_fmt, it) })
         ddBt.setItems(listOf(getString(R.string.bt_press_search)))
+        ddAutoStop.setItems(autoStopMins.map { m ->
+            when { m == 0 -> getString(R.string.autostop_never); m < 60 -> "$m min"; else -> "${m / 60} h" }
+        })
         // Idioma de la app
         val langTags = listOf("", "es", "en", "fr", "pt", "it", "de", "hi", "zh", "ar", "ru", "ja")
         ddLang.setItems(listOf(getString(R.string.lang_auto), "Español", "English", "Français", "Português", "Italiano",
@@ -544,6 +560,7 @@ class MainActivity : AppCompatActivity() {
         edTcpPort.setText(c.tcpPort.toString())
         chkReconnect.isChecked = c.autoReconnect
         chkAutoStart.isChecked = c.autoRestart
+        ddAutoStop.index = autoStopMins.indexOf(c.autoStopMin).coerceAtLeast(0)
         chkScreen.isChecked = c.keepScreenOn
         chkShare.isChecked = c.nmeaShare
         edSharePort.setText(c.nmeaSharePort.toString())
@@ -577,6 +594,7 @@ class MainActivity : AppCompatActivity() {
             autoReconnect = chkReconnect.isChecked,
             keepScreenOn = chkScreen.isChecked,
             autoRestart = chkAutoStart.isChecked,
+            autoStopMin = autoStopMins.getOrElse(ddAutoStop.index) { 0 },
         )
         if (validate) {
             val err: Pair<Int, Int>? = when {

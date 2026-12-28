@@ -248,4 +248,7 @@
     <string name="rt_proprietary">خاص بالمصنّع</string>
     <string name="demo_network">شبكة VRS إقليمية</string>
     <string name="demo_own">قاعدتي الخاصة (TCP)</string>
+    <string name="opt_autostop">قطع الاتصال والإغلاق إذا لم يتصل أي مستقبِل خلال</string>
+    <string name="autostop_never">أبدًا</string>
+    <string name="log_autostop">لا يوجد مستقبِل متصل منذ %1$s: جارٍ قطع الاتصال والإغلاق</string>
 </resources>

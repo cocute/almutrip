@@ -248,4 +248,7 @@
     <string name="rt_proprietary">Propriétaire</string>
     <string name="demo_network">Réseau VRS régional</string>
     <string name="demo_own">Ma base (TCP)</string>
+    <string name="opt_autostop">Déconnecter et fermer si aucun récepteur n’est connecté pendant</string>
+    <string name="autostop_never">Jamais</string>
+    <string name="log_autostop">Aucun récepteur connecté depuis %1$s : déconnexion et fermeture</string>
 </resources>
