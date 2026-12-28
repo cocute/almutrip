@@ -251,4 +251,6 @@
     <string name="opt_autostop">इतने समय तक कोई रिसीवर न जुड़े तो डिस्कनेक्ट करके बंद करें</string>
     <string name="autostop_never">कभी नहीं</string>
     <string name="log_autostop">%1$s से कोई रिसीवर नहीं जुड़ा: डिस्कनेक्ट करके बंद हो रहा है</string>
+    <string name="donate_text">क्या NTRIP Tractor आपके काम का है? दान देकर इसके विकास में मदद करें।</string>
+    <string name="donate_paypal">PayPal से दान करें</string>
 </resources>

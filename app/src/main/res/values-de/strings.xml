@@ -251,4 +251,6 @@
     <string name="opt_autostop">Trennen und schließen, wenn kein Empfänger verbunden ist für</string>
     <string name="autostop_never">Nie</string>
     <string name="log_autostop">Seit %1$s kein Empfänger verbunden: Trennen und Schließen</string>
+    <string name="donate_text">Ist NTRIP Tractor nützlich für dich? Unterstütze die Entwicklung mit einer Spende.</string>
+    <string name="donate_paypal">Mit PayPal spenden</string>
 </resources>

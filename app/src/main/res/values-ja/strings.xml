@@ -251,4 +251,6 @@
     <string name="opt_autostop">受信機が接続されない状態が続いたら切断して終了</string>
     <string name="autostop_never">しない</string>
     <string name="log_autostop">%1$s 受信機が未接続のため切断して終了します</string>
+    <string name="donate_text">NTRIP Tractorがお役に立ちましたら、寄付で開発を応援していただけます。</string>
+    <string name="donate_paypal">PayPalで寄付</string>
 </resources>

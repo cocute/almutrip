@@ -252,4 +252,6 @@
     <string name="opt_autostop">Disconnect and close if no receiver is connected for</string>
     <string name="autostop_never">Never</string>
     <string name="log_autostop">No receiver connected for %1$s: disconnecting and closing</string>
+    <string name="donate_text">Do you find NTRIP Tractor useful? You can support its development with a donation.</string>
+    <string name="donate_paypal">Donate with PayPal</string>
 </resources>

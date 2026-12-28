@@ -251,4 +251,6 @@
     <string name="opt_autostop">Desligar e fechar se não houver recetor ligado durante</string>
     <string name="autostop_never">Nunca</string>
     <string name="log_autostop">Sem recetor ligado há %1$s: a desligar e fechar</string>
+    <string name="donate_text">O NTRIP Tractor é-lhe útil? Pode apoiar o seu desenvolvimento com um donativo.</string>
+    <string name="donate_paypal">Doar com PayPal</string>
 </resources>

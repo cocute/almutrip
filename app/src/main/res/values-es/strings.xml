@@ -34,7 +34,7 @@
     <string name="q1">GPS AUTÓNOMO</string>
     <string name="q2">DGPS</string>
     <string name="q3">PPS</string>
-    <string name="q4">RTK FIJO</string>
+    <string name="q4">RTK FIX</string>
     <string name="q5">RTK FLOTANTE</string>
     <string name="q6">ESTIMADA</string>
     <string name="q7">MANUAL</string>
@@ -251,4 +251,6 @@
     <string name="opt_autostop">Desconectar y cerrar si no hay receptor conectado durante</string>
     <string name="autostop_never">Nunca</string>
     <string name="log_autostop">Sin receptor conectado durante %1$s: desconectando y cerrando</string>
+    <string name="donate_text">¿Te resulta útil NTRIP Tractor? Puedes apoyar su desarrollo con un donativo.</string>
+    <string name="donate_paypal">Donar con PayPal</string>
 </resources>

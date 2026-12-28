@@ -17,7 +17,11 @@ android {
         targetSdk = 36
         versionCode = runNumber + 10
         versionName = "1.3.$runNumber"
+        // Botón de donativo PayPal: solo en el APK de descarga directa (Google Play no permite pagos externos)
+        buildConfigField("boolean", "DONATIONS", "true")
     }
+
+    buildFeatures { buildConfig = true }
 
     signingConfigs {
         create("almu") {
@@ -51,6 +55,7 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "almu")
+            buildConfigField("boolean", "DONATIONS", "false")
         }
     }
 

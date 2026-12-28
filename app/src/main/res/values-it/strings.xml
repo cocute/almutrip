@@ -251,4 +251,6 @@
     <string name="opt_autostop">Disconnetti e chiudi se nessun ricevitore è collegato per</string>
     <string name="autostop_never">Mai</string>
     <string name="log_autostop">Nessun ricevitore collegato da %1$s: disconnessione e chiusura</string>
+    <string name="donate_text">NTRIP Tractor ti è utile? Puoi sostenerne lo sviluppo con una donazione.</string>
+    <string name="donate_paypal">Dona con PayPal</string>
 </resources>

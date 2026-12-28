@@ -71,6 +71,7 @@ class Dropdown(private val view: MaterialAutoCompleteTextView) {
 }
 
 const val PRIVACY_URL = "https://cocute.github.io/almutrip/privacidad.html"
+const val DONATE_URL = "https://www.paypal.com/donate/?business=javiergraciabone%40hotmail.com&no_recurring=0&item_name=NTRIP+Tractor&currency_code=EUR"
 
 class MainActivity : AppCompatActivity() {
 
@@ -248,6 +249,7 @@ class MainActivity : AppCompatActivity() {
             "servers" -> { nav.selectedItemId = R.id.nav_server; handler.postDelayed({ showServerManager() }, 300) }
             "receiver" -> nav.selectedItemId = R.id.nav_receiver
             "log" -> nav.selectedItemId = R.id.nav_log
+            "about" -> { nav.selectedItemId = R.id.nav_status; handler.postDelayed({ showAbout() }, 500) }
             "keyboard" -> {
                 nav.selectedItemId = R.id.nav_server
                 handler.postDelayed({
@@ -344,10 +346,49 @@ class MainActivity : AppCompatActivity() {
     } catch (_: Exception) { "" }
 
     private fun showAbout() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(4))
+        }
+        box.addView(TextView(this).apply {
+            text = getString(R.string.about_msg, appVersion())
+            setTextColor(Color.parseColor("#E0E4DE")); textSize = 15f
+            setLineSpacing(0f, 1.15f)
+        })
+        if (BuildConfig.DONATIONS) {
+            box.addView(View(this).apply {
+                setBackgroundColor(Color.parseColor("#3A433B"))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+                    .apply { topMargin = dp(18); bottomMargin = dp(14) }
+            })
+            box.addView(TextView(this).apply {
+                text = getString(R.string.donate_text)
+                setTextColor(Color.parseColor("#B4BDB3")); textSize = 13.5f
+            })
+            box.addView(MaterialButton(this).apply {
+                text = getString(R.string.donate_paypal)
+                isAllCaps = false
+                textSize = 16f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#003087"))
+                backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFC439"))
+                cornerRadius = dp(26)
+                setIconResource(R.drawable.ic_paypal)
+                iconTint = null
+                iconSize = dp(24)
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                iconPadding = dp(10)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(54))
+                    .apply { topMargin = dp(10) }
+                setOnClickListener {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) } catch (_: Exception) {}
+                }
+            })
+        }
         MaterialAlertDialogBuilder(this)
             .setIcon(R.mipmap.ic_launcher)
             .setTitle("NTRIP Tractor")
-            .setMessage(getString(R.string.about_msg, appVersion()))
+            .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton(R.string.close, null)
             .setNeutralButton(R.string.privacy) { _, _ ->
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } catch (_: Exception) {}
@@ -1025,7 +1066,7 @@ class MainActivity : AppCompatActivity() {
             }))
             txtFixDetail.text = String.format(Locale.US, "%.7f, %.7f · %.2f m", f.lat, f.lon, f.alt)
             tileSats.text = f.sats.toString()
-            tileHdop.text = String.format(Locale.US, "%.1f", f.hdop)
+            tileHdop.text = String.format(Locale.US, "%.2f", f.hdop)
             tileAge.text = f.age?.let { String.format(Locale.US, "%.1f s", it) } ?: "—"
         } else {
             heroCard.setCardBackgroundColor(Color.parseColor("#2B332D"))

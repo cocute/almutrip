@@ -27,3 +27,12 @@ shot 3_siguiente_campo
 adb shell input keyevent KEYCODE_BACK
 sleep 3
 shot 4_teclado_cerrado
+
+adb shell cmd locale set-app-locales es.almudevar.ntrip --locales es
+adb shell am force-stop es.almudevar.ntrip
+adb shell am start -W -n $P --ez demo true --es tab status
+sleep 8
+shot 5_estado_es
+adb shell am start -W -n $P --ez demo true --es tab about
+sleep 5
+shot 6_acerca_de

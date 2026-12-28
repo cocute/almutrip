@@ -23,7 +23,7 @@ Pensada para agricultura de precisión, autoguiado de tractores y topografía, d
 • Comparte el NMEA por TCP con tu app de guiado
 
 ★ PANEL DE ESTADO
-• RTK FIJO / FLOTANTE / DGPS en grande y en color
+• RTK FIX / FLOTANTE / DGPS en grande y en color
 • Satélites, HDOP, edad de corrección y distancia a la base
 • Velocidad de datos con gráfica y mensajes RTCM recibidos
 

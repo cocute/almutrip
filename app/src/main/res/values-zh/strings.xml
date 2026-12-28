@@ -251,4 +251,6 @@
     <string name="opt_autostop">无接收机连接超过以下时间则断开并关闭</string>
     <string name="autostop_never">从不</string>
     <string name="log_autostop">已 %1$s 无接收机连接：正在断开并关闭</string>
+    <string name="donate_text">觉得 NTRIP Tractor 有用吗？欢迎捐赠支持开发。</string>
+    <string name="donate_paypal">通过 PayPal 捐赠</string>
 </resources>

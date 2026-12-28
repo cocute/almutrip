@@ -251,4 +251,6 @@
     <string name="opt_autostop">Отключить и закрыть, если приёмник не подключён в течение</string>
     <string name="autostop_never">Никогда</string>
     <string name="log_autostop">Приёмник не подключён уже %1$s: отключение и закрытие</string>
+    <string name="donate_text">NTRIP Tractor полезен вам? Поддержите разработку пожертвованием.</string>
+    <string name="donate_paypal">Пожертвовать через PayPal</string>
 </resources>
