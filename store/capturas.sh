@@ -26,12 +26,17 @@ shot() {
 }
 
 rm -f store/capturas/*.png
+# Primer arranque "en vacío": si no, Android pierde el idioma de la app fijado antes de abrirla por primera vez
+adb shell am start -W -n $P --ez demo true --es tab status
+sleep 8
+adb shell am force-stop $PKG
 for L in es en fr pt it de hi zh ar ru ja; do
   OUT=store/capturas/$L
   mkdir -p $OUT
   adb shell am force-stop $PKG
   adb shell cmd locale set-app-locales $PKG --locales $L
   sleep 2
+  adb shell cmd locale get-app-locales $PKG
   shot 1_estado status 10
   shot 2_servidor server 4
   shot 3_mis_servidores servers 5
