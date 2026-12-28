@@ -60,7 +60,7 @@ class UsbLink(private val ctx: Context, private val baud: Int, onData: (ByteArra
         val buf = ByteArray(4096)
         while (!closed) {
             val p = port ?: break
-            val n = p.read(buf, 500)
+            val n = p.read(buf, 2000)
             if (n > 0) onData(buf, n)
         }
     }

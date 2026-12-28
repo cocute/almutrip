@@ -50,6 +50,7 @@ class NtripService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastBytes = 0L
     private var tickCount = 0
+    private var lastNotifText = ""
 
     private val nmea = Nmea.LineAssembler { onNmeaLine(it) }
 
@@ -107,11 +108,17 @@ class NtripService : Service() {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NTRIPTractor::run").apply {
             setReferenceCounted(false); acquire()
         }
+        // Wifi a pleno rendimiento solo si de verdad estamos conectados por wifi (con 4G/5G no hace falta)
         try {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            @Suppress("DEPRECATION")
-            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "NTRIPTractor::wifi").apply {
-                setReferenceCounted(false); acquire()
+            val cm = getSystemService(android.net.ConnectivityManager::class.java)
+            val onWifi = cm.getNetworkCapabilities(cm.activeNetwork)
+                ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+            if (onWifi) {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                @Suppress("DEPRECATION")
+                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "NTRIPTractor::wifi").apply {
+                    setReferenceCounted(false); acquire()
+                }
             }
         } catch (_: Exception) {}
 
@@ -246,7 +253,9 @@ class NtripService : Service() {
         }
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, Looper.getMainLooper())
+            // Solo hace falta una posición por cada GGA enviada: el GPS del móvil es lo que más batería gasta
+            val everyMs = maxOf(5, cfg.ggaInterval) * 1000L
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, everyMs, 0f, locationListener, Looper.getMainLooper())
             AppState.phoneLocation = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
         } catch (e: Exception) {
             AppState.log(tr(R.string.log_phone_gps, e.message ?: ""))
@@ -259,7 +268,7 @@ class NtripService : Service() {
             val b = AppState.bytesIn.get()
             AppState.pushRate(b - lastBytes)
             lastBytes = b
-            if (tickCount++ % 3 == 0) updateNotification()
+            if (tickCount++ % 5 == 0) updateNotification()
             handler.postDelayed(this, 1000)
         }
     }
@@ -268,7 +277,10 @@ class NtripService : Service() {
         val f = AppState.fix
         val fresh = System.currentTimeMillis() - AppState.fixTime < 5_000
         val fixTxt = if (f != null && fresh) Nmea.qualityName(f.quality) else tr(R.string.notif_no_nmea)
-        val text = "$fixTxt · ${AppState.rateBps} B/s · ${AppState.casterStatus}"
+        // Solo se redibuja la notificación cuando cambia algo (fijo/flotante, conexión…)
+        val text = "$fixTxt · ${AppState.casterStatus}"
+        if (text == lastNotifText) return
+        lastNotifText = text
         try {
             getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
         } catch (_: Exception) {}
