@@ -18,23 +18,20 @@ shot() {
   adb exec-out screencap -p > "$OUT/$1.png"
   python3 -c "import sys;b=open(sys.argv[1],'rb').read();open(sys.argv[1],'wb').write(b[b.find(b'\\x89PNG'):])" "$OUT/$1.png"
 }
-adb shell am start -W -n $P --ez selftest_autostop true --ei min 5
-sleep 60
-shot 1_cuenta_atras
-adb shell input keyevent KEYCODE_HOME
-echo "== servicio a los 60 s:"; adb shell dumpsys activity services $PKG | grep -c ServiceRecord
-sleep 270
-echo "== servicio a los 5,5 min:"; adb shell dumpsys activity services $PKG | grep -c ServiceRecord
-adb shell dumpsys activity activities | grep -i "ntrip" | head -5
-shot 2_tras_auto_apagado
-echo "== vuelvo a abrir la app (como haría el usuario)"
+svc() { adb shell dumpsys activity services $PKG | grep -c "ServiceRecord{" ; }
+act() { adb shell dumpsys activity activities | grep -c "Hist .*ntrip/.MainActivity" ; }
+pid() { adb shell pidof $PKG ; }
+estado() { echo "RES $1: servicio=$(svc) pantalla=$(act) pid=$(pid)"; }
+adb shell am start -W -n $P --ez selftest_autostop true --ei min 1
+sleep 30; estado "1 conectada 30s (1,1)"
+sleep 50; estado "2 auto-apagada (0,0)"
 adb shell am start -W -n $P
-sleep 20
-echo "== ¿sigue abierta a los 20 s?"; adb shell dumpsys activity activities | grep -c "es.almudevar.ntrip/.MainActivity"
+sleep 20; estado "3 reabierta 20s (0,1)"
 shot 3_reabierta
-echo "== pulso Conectar de nuevo y vuelvo a esperar 1 min"
-adb shell am start -W -n $P --ez selftest_autostop true --ei min 5
-sleep 60
-echo "== ¿sigue abierta y conectada?"; adb shell dumpsys activity activities | grep -c "es.almudevar.ntrip/.MainActivity"; adb shell dumpsys activity services $PKG | grep -c ServiceRecord
+adb shell am start -W -n $P --activity-clear-task --ez selftest_autostop true --ei min 1
+sleep 40; estado "4 reconectada 40s (1,1)"
 shot 4_reconectada
-adb logcat -d | grep -i "AndroidRuntime" | head -20
+sleep 40; estado "5 segundo auto-apagado (0,0)"
+adb shell am start -W -n $P
+sleep 15; estado "6 reabierta otra vez (0,1)"
+echo "RES fallos: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
