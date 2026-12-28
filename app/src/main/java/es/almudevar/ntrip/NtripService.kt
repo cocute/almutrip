@@ -268,12 +268,13 @@ class NtripService : Service() {
     // ------------------------------------------------------------------ notificación / reloj
     private val tick = object : Runnable {
         override fun run() {
+            if (!AppState.running) return   // desconectado: el reloj se para y no vuelve a programarse
             val b = AppState.bytesIn.get()
             AppState.pushRate(b - lastBytes)
             lastBytes = b
             if (tickCount++ % 10 == 0) updateNotification()
             checkAutoStop()
-            handler.postDelayed(this, 1000)
+            if (AppState.running) handler.postDelayed(this, 1000)
         }
     }
 
@@ -285,6 +286,7 @@ class NtripService : Service() {
 
     /** Auto-apagado: si pasa el tiempo configurado sin receptor, desconecta y cierra la app. */
     private fun checkAutoStop() {
+        if (!AppState.running) return
         val now = System.currentTimeMillis()
         val limitMin = Prefs.autoStop(this)   // se lee siempre: vale aunque se cambie estando conectado
         if (roverConnected()) { lastRoverSeen = now; AppState.autoStopAt = 0; return }

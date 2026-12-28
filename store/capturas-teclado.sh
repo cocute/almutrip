@@ -27,4 +27,14 @@ sleep 270
 echo "== servicio a los 5,5 min:"; adb shell dumpsys activity services $PKG | grep -c ServiceRecord
 adb shell dumpsys activity activities | grep -i "ntrip" | head -5
 shot 2_tras_auto_apagado
+echo "== vuelvo a abrir la app (como haría el usuario)"
+adb shell am start -W -n $P
+sleep 20
+echo "== ¿sigue abierta a los 20 s?"; adb shell dumpsys activity activities | grep -c "es.almudevar.ntrip/.MainActivity"
+shot 3_reabierta
+echo "== pulso Conectar de nuevo y vuelvo a esperar 1 min"
+adb shell am start -W -n $P --ez selftest_autostop true --ei min 5
+sleep 60
+echo "== ¿sigue abierta y conectada?"; adb shell dumpsys activity activities | grep -c "es.almudevar.ntrip/.MainActivity"; adb shell dumpsys activity services $PKG | grep -c ServiceRecord
+shot 4_reconectada
 adb logcat -d | grep -i "AndroidRuntime" | head -20
