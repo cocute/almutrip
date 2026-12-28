@@ -121,6 +121,13 @@ object Prefs {
     fun setWantRunning(ctx: Context, on: Boolean) =
         ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putBoolean("wantRunning", on).apply()
 
+    /** El auto-apagado se puede cambiar con la app conectada: se guarda y se aplica al momento. */
+    fun setAutoStop(ctx: Context, min: Int) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putInt("autoStopMin", min).apply()
+
+    fun autoStop(ctx: Context) =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getInt("autoStopMin", 0)
+
     fun batteryAsked(ctx: Context) =
         ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getBoolean("batteryAsked", false)
 

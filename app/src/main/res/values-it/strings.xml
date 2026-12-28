@@ -253,4 +253,5 @@
     <string name="log_autostop">Nessun ricevitore collegato da %1$s: disconnessione e chiusura</string>
     <string name="donate_text">NTRIP Tractor ti è utile? Puoi sostenerne lo sviluppo con una donazione.</string>
     <string name="donate_paypal">Dona con PayPal</string>
+    <string name="autostop_in">Nessun ricevitore: chiusura tra %1$s</string>
 </resources>

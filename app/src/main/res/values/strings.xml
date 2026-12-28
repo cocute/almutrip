@@ -254,4 +254,5 @@
     <string name="log_autostop">No receiver connected for %1$s: disconnecting and closing</string>
     <string name="donate_text">Do you find NTRIP Tractor useful? You can support its development with a donation.</string>
     <string name="donate_paypal">Donate with PayPal</string>
+    <string name="autostop_in">No receiver: closing in %1$s</string>
 </resources>

@@ -149,6 +149,7 @@ class NtripService : Service() {
         if (!AppState.running) return
         stopping = true
         AppState.running = false
+        AppState.autoStopAt = 0
         handler.removeCallbacks(tick)
         client?.stop(); client = null
         link?.close(); link = null
@@ -285,9 +286,12 @@ class NtripService : Service() {
     /** Auto-apagado: si pasa el tiempo configurado sin receptor, desconecta y cierra la app. */
     private fun checkAutoStop() {
         val now = System.currentTimeMillis()
-        if (roverConnected()) { lastRoverSeen = now; return }
-        val limitMin = cfg.autoStopMin
-        if (limitMin <= 0 || now - lastRoverSeen < limitMin * 60_000L) return
+        val limitMin = Prefs.autoStop(this)   // se lee siempre: vale aunque se cambie estando conectado
+        if (roverConnected()) { lastRoverSeen = now; AppState.autoStopAt = 0; return }
+        if (limitMin <= 0) { AppState.autoStopAt = 0; return }
+        AppState.autoStopAt = lastRoverSeen + limitMin * 60_000L
+        if (now < AppState.autoStopAt) return
+        AppState.autoStopAt = 0
         val t = if (limitMin >= 60) "${limitMin / 60} h" else "$limitMin min"
         AppState.log(tr(R.string.log_autostop, t))
         Prefs.setWantRunning(this, false)

@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ddGga: Dropdown
     private lateinit var ddLang: Dropdown
     private lateinit var ddAutoStop: Dropdown
-    private val autoStopMins = listOf(0, 30, 60, 120, 240, 480)
+    private val autoStopMins = listOf(0, 5, 15, 30, 60, 120, 240, 480)
     private lateinit var edTcpPort: EditText
     private lateinit var edGgaInterval: EditText
     private lateinit var edLat: EditText
@@ -201,6 +201,13 @@ class MainActivity : AppCompatActivity() {
         closeListener = { finishAndRemoveTask() }
         AppState.closeListener = closeListener
 
+        if (intent?.getBooleanExtra("selftest_autostop", false) == true) {
+            // Prueba en emulador: servidor inexistente, sin receptor y auto-apagado en N minutos
+            Prefs.save(this, Config(host = "127.0.0.1", port = 9, mount = "TEST", output = Output.NONE,
+                ggaSource = GgaSource.NONE, autoStopMin = intent.getIntExtra("min", 5)))
+            loadConfig(Prefs.load(this))
+            NtripService.start(this)
+        }
         if (handleDemo(intent)) return
         handleOpenFile(intent)
         askBasicPermissions()
@@ -536,6 +543,7 @@ class MainActivity : AppCompatActivity() {
         ddAutoStop.setItems(autoStopMins.map { m ->
             when { m == 0 -> getString(R.string.autostop_never); m < 60 -> "$m min"; else -> "${m / 60} h" }
         })
+        ddAutoStop.onChange = { pos -> Prefs.setAutoStop(this, autoStopMins.getOrElse(pos) { 0 }) }
         // Idioma de la app
         val langTags = listOf("", "es", "en", "fr", "pt", "it", "de", "hi", "zh", "ar", "ru", "ja")
         ddLang.setItems(listOf(getString(R.string.lang_auto), "Español", "English", "Français", "Português", "Italiano",
@@ -1132,6 +1140,12 @@ class MainActivity : AppCompatActivity() {
                 if (ago >= 3) extra.add(getString(R.string.last_data_fmt, ago.toInt()))
             }
             if (AppState.badFrames > 0) extra.add(getString(R.string.bad_frames_fmt, AppState.badFrames))
+            if (AppState.autoStopAt > 0) {
+                val left = ((AppState.autoStopAt - now) / 1000).coerceAtLeast(0)
+                val txt = if (left >= 3600) String.format(Locale.US, "%d h %02d min", left / 3600, (left / 60) % 60)
+                          else String.format(Locale.US, "%d:%02d", left / 60, left % 60)
+                extra.add(getString(R.string.autostop_in, txt))
+            }
         }
         txtExtra.text = extra.joinToString("  ·  ")
         spark.update()

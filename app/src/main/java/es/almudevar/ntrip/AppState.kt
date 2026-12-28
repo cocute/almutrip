@@ -15,6 +15,8 @@ object AppState {
     @Volatile var running = false
     /** La pantalla abierta se registra aquí para que el auto-apagado pueda cerrarla. */
     @Volatile var closeListener: (() -> Unit)? = null
+    /** Momento en que se cerrará por falta de receptor (0 = no hay cuenta atrás). */
+    @Volatile var autoStopAt = 0L
     @Volatile var casterStatus = ""
     @Volatile var casterError = false
     @Volatile var deviceOk = false

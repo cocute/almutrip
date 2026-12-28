@@ -253,4 +253,5 @@
     <string name="log_autostop">لا يوجد مستقبِل متصل منذ %1$s: جارٍ قطع الاتصال والإغلاق</string>
     <string name="donate_text">هل تجد NTRIP Tractor مفيدًا؟ يمكنك دعم تطويره بتبرع.</string>
     <string name="donate_paypal">تبرّع عبر PayPal</string>
+    <string name="autostop_in">لا يوجد مستقبِل: سيُغلق خلال %1$s</string>
 </resources>
