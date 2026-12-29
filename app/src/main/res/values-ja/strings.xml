@@ -254,4 +254,5 @@
     <string name="donate_text">NTRIP Tractorがお役に立ちましたら、寄付で開発を応援していただけます。</string>
     <string name="donate_paypal">PayPalで寄付</string>
     <string name="autostop_in">受信機なし: %1$s 後に終了</string>
+    <string name="position_copied">位置をコピーしました: %1$s</string>
 </resources>

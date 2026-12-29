@@ -254,4 +254,5 @@
     <string name="donate_text">क्या NTRIP Tractor आपके काम का है? दान देकर इसके विकास में मदद करें।</string>
     <string name="donate_paypal">PayPal से दान करें</string>
     <string name="autostop_in">रिसीवर नहीं: %1$s में बंद होगा</string>
+    <string name="position_copied">स्थिति कॉपी हुई: %1$s</string>
 </resources>

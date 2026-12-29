@@ -254,4 +254,5 @@
     <string name="donate_text">O NTRIP Tractor é-lhe útil? Pode apoiar o seu desenvolvimento com um donativo.</string>
     <string name="donate_paypal">Doar com PayPal</string>
     <string name="autostop_in">Sem recetor: fecha dentro de %1$s</string>
+    <string name="position_copied">Posição copiada: %1$s</string>
 </resources>

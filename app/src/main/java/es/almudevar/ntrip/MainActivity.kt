@@ -17,6 +17,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
@@ -45,6 +47,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import java.util.Locale
+import kotlin.math.abs
 
 /** Desplegable Material con índice seleccionado. */
 class Dropdown(private val view: MaterialAutoCompleteTextView) {
@@ -197,6 +200,7 @@ class MainActivity : AppCompatActivity() {
         chkScreen.setOnCheckedChangeListener { _, on -> applyScreen(on) }
 
         findViewById<View>(R.id.titleBox).setOnClickListener { showAbout() }
+        heroCard.setOnLongClickListener { copyPosition() }
 
         closeListener = { finishAndRemoveTask() }
         AppState.closeListener = closeListener
@@ -523,10 +527,67 @@ class MainActivity : AppCompatActivity() {
         (rightCol.getChildAt(0)?.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(4)
     }
 
+    /** Dejar pulsada la tarjeta de posición: copia "latitud, longitud, altura". */
+    private fun copyPosition(): Boolean {
+        val f = AppState.fix ?: return false
+        if (System.currentTimeMillis() - AppState.fixTime >= 5_000) return false   // no copiar una posición vieja
+        val txt = String.format(Locale.US, "%.7f, %.7f, %.2f", f.lat, f.lon, f.alt)
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("NTRIP Tractor", txt))
+        toast(getString(R.string.position_copied, txt))
+        return true
+    }
+
+    // ---- Deslizar a izquierda/derecha para cambiar de pestaña
+    private val tabOrder = listOf(R.id.nav_status, R.id.nav_server, R.id.nav_receiver, R.id.nav_log)
+
+    private val swipeDetector by lazy {
+        GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                val start = e1 ?: return false
+                val dx = e2.rawX - start.rawX
+                val dy = e2.rawY - start.rawY
+                // Tiene que ser claramente horizontal para no confundirlo con subir y bajar la página
+                if (abs(dx) < dp(64) || abs(dx) < abs(dy) * 2) return false
+                val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                return moveTab(if ((dx < 0) != rtl) 1 else -1)
+            }
+        })
+    }
+
+    private fun moveTab(step: Int): Boolean {
+        val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
+        if (nav.visibility != View.VISIBLE) return false   // teclado abierto
+        val next = tabOrder.getOrNull(tabOrder.indexOf(nav.selectedItemId) + step) ?: return false
+        nav.selectedItemId = next
+        return true
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (swipeDetector.onTouchEvent(ev)) {
+            // Era un deslizamiento: se anula el toque para que no pulse el botón que haya debajo
+            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     private fun setupNavigation() {
         val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
         nav.setOnItemSelectedListener { item ->
-            for ((id, v) in pages) v.visibility = if (id == item.itemId) View.VISIBLE else View.GONE
+            val from = tabOrder.indexOf(nav.selectedItemId)
+            val to = tabOrder.indexOf(item.itemId)
+            for ((id, v) in pages) {
+                v.animate().cancel(); v.translationX = 0f; v.alpha = 1f
+                v.visibility = if (id == item.itemId) View.VISIBLE else View.GONE
+            }
+            if (from != to) pages[item.itemId]?.let { v ->
+                val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                v.translationX = dp(48).toFloat() * (if ((to > from) != rtl) 1 else -1)
+                v.alpha = 0f
+                v.animate().translationX(0f).alpha(1f).setDuration(180).start()
+            }
             if (item.itemId != R.id.nav_status && item.itemId != R.id.nav_log) currentFocus?.clearFocus()
             true
         }

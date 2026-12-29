@@ -254,4 +254,5 @@
     <string name="donate_text">NTRIP Tractor полезен вам? Поддержите разработку пожертвованием.</string>
     <string name="donate_paypal">Пожертвовать через PayPal</string>
     <string name="autostop_in">Нет приёмника: закрытие через %1$s</string>
+    <string name="position_copied">Координаты скопированы: %1$s</string>
 </resources>

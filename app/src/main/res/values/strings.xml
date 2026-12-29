@@ -255,4 +255,5 @@
     <string name="donate_text">Do you find NTRIP Tractor useful? You can support its development with a donation.</string>
     <string name="donate_paypal">Donate with PayPal</string>
     <string name="autostop_in">No receiver: closing in %1$s</string>
+    <string name="position_copied">Position copied: %1$s</string>
 </resources>
