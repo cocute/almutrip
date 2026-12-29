@@ -341,6 +341,7 @@
                             android:textColor="#B4BDB3"
                             android:textSize="13sp" />
                         <LinearLayout
+                            android:baselineAligned="false"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -358,10 +359,7 @@
                                 android:paddingBottom="0dp"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
-                                app:autoSizeTextType="uniform"
-                                app:autoSizeMinTextSize="9sp"
-                                app:autoSizeMaxTextSize="14sp"
-                                app:autoSizeStepGranularity="0.5sp" />
+                                android:ellipsize="end" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnSaveServer"
                                 style="@style/Widget.Material3.Button.TonalButton"
@@ -675,6 +673,7 @@
             android:visibility="gone">
 
             <LinearLayout
+                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">

@@ -66,6 +66,8 @@ class Dropdown(private val view: MaterialAutoCompleteTextView) {
         }
     }
 
+    fun refresh() { index = index }
+
     fun setItems(list: List<String>) {
         items = list
         view.setSimpleItems(list.toTypedArray())
@@ -229,6 +231,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         if (AppState.closeListener === closeListener) AppState.closeListener = null
         super.onDestroy()
+    }
+
+    /** Al cambiar de idioma Android restaura el texto viejo de los desplegables: se vuelve a poner traducido. */
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        for (d in listOf(ddProtocol, ddFormat, ddOutput, ddBaud, ddBt, ddGga, ddLang, ddAutoStop)) d.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
