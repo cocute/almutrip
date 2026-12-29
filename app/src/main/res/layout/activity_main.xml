@@ -359,7 +359,8 @@
                                 android:paddingBottom="0dp"
                                 android:paddingStart="8dp"
                                 android:paddingEnd="8dp"
-                                android:ellipsize="end" />
+                                android:ellipsize="end"
+                                app:iconGravity="textStart" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnSaveServer"
                                 style="@style/Widget.Material3.Button.TonalButton"

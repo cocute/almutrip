@@ -18,7 +18,7 @@ shot() {
   adb exec-out screencap -p > "$OUT/$1.png"
   python3 -c "import sys;b=open(sys.argv[1],'rb').read();open(sys.argv[1],'wb').write(b[b.find(b'\\x89PNG'):])" "$OUT/$1.png"
 }
-tab() { echo "RES $1 -> $(adb shell dumpsys activity top | grep -o '{[^}]*app:id/page[A-Z][a-z]*' | grep ' V\.' | grep -o 'page[A-Z][a-z]*' | sort -u | tr '\n' ' ')"; }
+tab() { echo "RES $1 -> $(adb shell dumpsys activity top | grep -o '{[^}]*app:id/page[A-Z][a-z]*' | grep ' V[F.]' | grep -o 'page[A-Z][a-z]*' | sort -u | tr '\n' ' ')"; }
 adb shell wm size 1080x2340; adb shell wm density 480
 adb shell am start -W -n $P --ez demo true --es tab status
 sleep 15
@@ -39,7 +39,7 @@ sleep 8
 adb shell am start -W -n $P --ez demo true --es tab status; sleep 2
 izq 1200; izq 1200; izq 1200; tab "10 tres izq: Log"
 izq 1200; tab "11 izq en la ultima: Log"
-for l in es fr de ru; do for f in 1.0 1.3; do
+for l in es fr; do for f in 1.0 1.3; do
   adb shell settings put system font_scale $f
   adb shell cmd locale set-app-locales $PKG --locales $l; sleep 4
   adb shell am start -W -n $P --ez demo true --es tab server; sleep 6
